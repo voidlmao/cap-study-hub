@@ -1,0 +1,51 @@
+name: Deploy CAP Study Hub to GitHub Pages
+
+'on':
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Assemble and verify the static release
+        shell: bash
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/cap-site"
+          mkdir -p "$site"
+          git archive --format=tar HEAD | tar -xf - -C "$site" --exclude=.pages-input --exclude=.github
+          cat .pages-input/114-nature.pdf.[0-9][0-9] > "$site/papers/114-nature.pdf"
+          printf '%s\n' 'beb483b619deed702ffd8cd3320bd3a32e9921a168315ff6e14583790eb7bdb9  papers/114-nature.pdf' | (cd "$site" && sha256sum --strict --check)
+          cat .pages-input/114-society.pdf.[0-9][0-9] > "$site/papers/114-society.pdf"
+          printf '%s\n' 'c7497b467a4183ac67dda0379c66839360da87e80fbb94be2db35646edaded44  papers/114-society.pdf' | (cd "$site" && sha256sum --strict --check)
+          cat .pages-input/115-english.pdf.[0-9][0-9] > "$site/papers/115-english.pdf"
+          printf '%s\n' 'ea42dfe799b2838fdb72ed6c3c539bea3ebc9732271ef7fe7df6221d92e6ebc8  papers/115-english.pdf' | (cd "$site" && sha256sum --strict --check)
+          cat .pages-input/115-nature.pdf.[0-9][0-9] > "$site/papers/115-nature.pdf"
+          printf '%s\n' 'd6a4d8ad98fb7dd5bafd8a69741d0c9d8b80a80a240becf96300bcdfc4dd96f6  papers/115-nature.pdf' | (cd "$site" && sha256sum --strict --check)
+          test -f "$site/index.html"
+          test "$(find "$site" -type f | wc -l)" -eq 259
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/cap-site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish verified artifact
+        id: deployment
+        uses: actions/deploy-pages@v4
