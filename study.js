@@ -48,16 +48,19 @@ function lessonDetail(l,detail){
  const sameSubject=Object.values(lessons).filter(x=>x.group===l.group);
  const beginnerLessons=l.intro?sameSubject.filter(x=>x.intro):[];
  const next=l.intro?beginnerLessons[beginnerLessons.indexOf(l)+1]:sameSubject.filter(x=>x.id!==l.id).sort((a,b)=>Number(!!state.learned[a.id])-Number(!!state.learned[b.id]))[0];
- const recall='<section class="card"><h2>'+(l.intro?'先想一題':'主動回想')+'</h2><p>'+rich(l.recall)+'</p><details class="block"><summary>想好後對答案</summary><p>'+rich(l.answer)+'</p></details></section>';
- const intro=l.intro?'<section class="card"><h2>先用白話讀懂</h2><ol class="lesson-steps">'+l.intro.map(([prompt,explanation])=>'<li><strong>'+prompt+'</strong> '+rich(explanation)+'</li>').join('')+'</ol></section>':'';
- main.innerHTML='<div class="row study-nav">'+btn('全部講義','study')+btn(groups[l.group]+'講義','study/subject-'+l.group)+(resumable?btn('回到剛才的測驗','quiz/'+quizRoute,'primary'):'')+'<span class="pill">'+l.stage+'</span></div>'+
- (l.intro?'<nav aria-label="國文段考三課">'+tabs('study',beginnerLessons.map(x=>x.id),l.id)+'</nav>':'')+header(l.title,l.goal)+
+ const practiceCount=questions.filter(q=>q.topic===l.id).length;
+ const recall='<section class="card lesson-recall"><h2>'+(l.intro?'先想一題':'主動回想')+'</h2><p>'+rich(l.recall)+'</p><details class="lesson-answer"><summary>想好後對答案</summary><p>'+rich(l.answer)+'</p></details>'+
+ (l.intro?'<div class="lesson-actions">'+(resumable?btn('回到剛才的測驗','quiz/'+quizRoute,'primary'):btn('練習本課 · '+practiceCount+' 題','quiz/'+l.id,'primary'))+'</div>':'')+'</section>';
+ const intro=l.intro?'<section class="card lesson-intro"><h2>先用白話讀懂</h2><ol class="lesson-steps">'+l.intro.map(([prompt,explanation])=>'<li><strong>'+prompt+'</strong><p>'+rich(explanation)+'</p></li>').join('')+'</ol></section>':'';
+ main.innerHTML='<div class="row study-nav">'+btn(groups[l.group]+'講義','study/subject-'+l.group)+(resumable&&!l.intro?btn('回到剛才的測驗','quiz/'+quizRoute,'primary'):'')+'<span class="pill">'+l.stage+'</span></div>'+
+ header(l.title,l.goal)+(l.intro?'<nav class="lesson-chapters" aria-label="國文段考三課">'+tabs('study',beginnerLessons.map(x=>x.id),l.id)+'</nav>':'')+
  '<div class="lesson-reader">'+(l.intro?intro+recall:'')+'<section class="card"><h2>核心觀念</h2><p>'+rich(l.concept)+'</p></section>'+
  '<section class="card"><div class="row spread"><h2>逐步例題</h2><span class="muted micro">教學自編例題</span></div><p>'+rich(l.example)+'</p><ol class="lesson-steps" id="lesson-steps"></ol><div class="row block lesson-actions"><button class="btn" id="lesson-prev" disabled>上一步</button><button class="btn primary" id="lesson-next">看第一步</button><button class="btn" id="lesson-reset" disabled>重新開始</button></div>'+
  (hasDemo(l.id)?'<div class="block">'+btn('搭配互動圖解',''+topics[l.id][0]+'/'+l.id)+'</div>':'')+'</section>'+
  '<section class="card"><h2>常見卡點</h2><p>'+rich(l.trap)+'</p></section>'+
  (l.intro?'':recall)+
- '<section class="card lesson-actions"><h2>換題練習</h2><div class="row block">'+btn('開始單元測驗','quiz/'+l.id,'primary')+examples.slice(0,4).map(q=>quizLink(q.official,q.id)).join('')+'</div>'+
+ '<section class="card lesson-actions"><h2>'+(l.intro?'複習紀錄':'換題練習')+'</h2>'+
+ (!l.intro||examples.length?'<div class="row block">'+(l.intro?'':btn('開始單元測驗','quiz/'+l.id,'primary'))+examples.slice(0,4).map(q=>quizLink(q.official,q.id)).join('')+'</div>':'')+
  (examples.length>4?'<details class="block"><summary>本單元另有 '+(examples.length-4)+' 題真題</summary><div class="row block">'+examples.slice(4).map(q=>quizLink(q.official,q.id)).join('')+'</div></details>':'')+
  '<div class="row block"><button class="btn" id="learned" aria-pressed="'+completion()+'">'+completionLabel()+'</button><button class="btn" id="print-lesson">列印／存成 PDF</button>'+(next?btn('接著讀 '+next.title,'study/'+next.id):'')+'</div></section></div>';
  let step=bounds(Number(readSession(stepKey,0))||0,0,l.steps.length);

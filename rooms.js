@@ -46,7 +46,7 @@ function bioRoom(key){
 }
 let quiz=null,quizClock;
 const difficultyNames=['','基礎','應用','進階'];
-function optionDisplay(q,i){return '<span class="letter">'+letter(i)+'</span>'+(q.originalOptions?'':' '+rich(q.choices[i]));}
+function optionDisplay(q,i){return '<span class="letter">'+letter(i)+'</span>'+(q.originalOptions?'':'<span class="choice-text">'+rich(q.choices[i])+'</span>');}
 function qPriority(q,level){
  const s=stats(x=>x.id===q.id);
  return 12-Math.abs(q.level-level)*5+(q.official?3:0)+(q.explain?1:0)-(s.n?s.p/20+s.n*.7:0);
@@ -133,10 +133,26 @@ function quizRoom(topic){
  if(Object.hasOwn(topics,topic)){
   startQuiz('unit',topic);return;
  }
- main.innerHTML=header('智慧測驗','獨立作答，完成後再看提示與解析。')+
- '<section class="grid"><article class="card"><h2>單元測驗</h2><p class="muted">選一個考點，依表現調整下一題的難度。</p><label class="select block" for="topic-choice">考點<select id="topic-choice">'+Object.entries(topics).filter(([k])=>Object.hasOwn(lessons,k)&&(examSwitch()||topicGroup(k)!=='english')).map(([k,v])=>'<option value="'+k+'">'+groups[topicGroup(k)]+' · '+v[1]+'（'+questions.filter(q=>q.topic===k).length+' 題）'+'</option>').join('')+'</select></label><button class="btn primary block" id="unit-start">開始單元測驗</button></article><article class="card"><h2>綜合練習</h2><p class="muted">混合測驗每輪最多 8 題，優先練沒看過的題目。短版模擬考 12 題、18 分鐘，交卷後統一檢討。</p><div class="row block"><button id="mixed" class="btn">混合測驗</button><button id="mock" class="btn">短版模擬考</button><a class="btn primary" href="#quiz/official-bank">歷屆真題 · '+questions.filter(q=>q.official).length+' 題</a><a class="btn" href="#papers">歷屆整卷</a></div><details class="block"><summary>題庫來源</summary><p>目前收錄 '+questions.filter(q=>q.official).length+' 題已核對的正式歷屆題及 '+questions.filter(q=>!q.official).length+' 題自編題。正式題標示年份與題號，附來源及原圖（若題目有圖）。</p></details></article></section>';
- $('#topic-choice').value=recommended();
- $('#unit-start').onclick=()=>location.hash='quiz/'+$('#topic-choice').value;
+ const units=Object.keys(lessons).filter(k=>(examSwitch()||topicGroup(k)!=='english')&&questions.some(q=>q.topic===k));
+ const suggested=recommended(),recommendedUnit=units.includes(suggested)?suggested:units[0];
+ const preference=readSession('unit-quiz-filter',recommendedUnit);
+ const initial=units.includes(preference)?preference:recommendedUnit;
+ const subjects=Object.entries(groups).filter(([id])=>units.some(k=>topicGroup(k)===id));
+ main.innerHTML=header('智慧測驗','先自己作答，再看提示與解析。')+
+ '<section class="grid quiz-menu"><article class="card"><h2>單元測驗</h2><div class="unit-filters"><label class="select" for="quiz-subject">科目<select id="quiz-subject">'+subjects.map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+'</select></label><label class="select" for="topic-choice">考點<select id="topic-choice"></select></label></div><button class="btn primary block" id="unit-start">開始單元測驗</button></article>'+
+ '<article class="card"><h2>綜合練習</h2><div class="quiz-menu-links"><button id="mixed" class="btn">混合測驗 <small>最多 8 題</small></button><button id="mock" class="btn">短版模擬考 <small>12 題 · 18 分鐘</small></button><a class="btn" href="#quiz/official-bank">歷屆真題 <small>'+questions.filter(q=>q.official).length+' 題</small></a>'+btn('歷屆整卷','papers')+'</div></article></section>'+
+ '<details class="card block"><summary>題庫來源</summary><p>目前收錄 '+questions.filter(q=>q.official).length+' 題已核對的正式歷屆題及 '+questions.filter(q=>!q.official).length+' 題自編題。正式題標示年份與題號，附來源及原圖（若題目有圖）。</p></details>';
+ const subject=$('#quiz-subject'),unit=$('#topic-choice');
+ function showUnits(selected){
+  unit.innerHTML=units.filter(k=>topicGroup(k)===subject.value).map(k=>'<option value="'+k+'">'+lessons[k].title+'（'+questions.filter(q=>q.topic===k).length+' 題）</option>').join('');
+  if(selected)unit.value=selected;
+  writeSession('unit-quiz-filter',unit.value);
+ }
+ subject.value=topicGroup(initial);
+ showUnits(initial);
+ subject.onchange=()=>showUnits();
+ unit.onchange=()=>writeSession('unit-quiz-filter',unit.value);
+ $('#unit-start').onclick=()=>location.hash='quiz/'+unit.value;
  $('#mixed').onclick=()=>location.hash='quiz/mixed';
  $('#mock').onclick=()=>location.hash='quiz/mock';
 }
@@ -240,17 +256,19 @@ function showQuestion(){
  const canRotate=rotatingRound();
  const bankSize=quiz.bankSize??quiz.pool?.length??0;
  const rotationNote=canRotate?(bankSize===1?'此單元目前 1 題，可到混合測驗練其他題。':quiz.revisiting?'這個範圍的題目已看過一輪。先練最久沒看過的題。':''):'';
- main.innerHTML=header('智慧測驗',modeLabel+' · 第 '+questionNumber+' / '+quiz.count+' 題')+
- (canRotate&&bankSize>1?'<div class="row question quiz-round-bar"><button class="btn" id="new-round">換一批題</button>'+(rotationNote?'<span class="muted micro">'+rotationNote+'</span>':'')+'</div>':rotationNote?'<p class="muted micro question quiz-round-bar">'+rotationNote+'</p>':'')+
- '<section class="card question"><div class="row spread"><span class="pill">'+(q.official||'自編題')+'</span><span class="muted micro">'+topics[q.topic][1]+(q.levelUnrated?'':' · '+difficultyNames[q.level])+'</span></div>'+
+ main.innerHTML='<div class="question quiz-head"><div class="row spread"><div><span class="muted micro">'+modeLabel+'</span><h1>第 '+questionNumber+' / '+quiz.count+' 題</h1></div>'+
+ (canRotate&&bankSize>1?'<button class="btn" id="new-round">換一批題</button>':'')+'</div><progress class="quiz-progress" max="'+quiz.count+'" value="'+quiz.done.length+'" aria-label="已完成題數"></progress>'+
+ (rotationNote?'<p class="muted micro">'+rotationNote+'</p>':'')+'</div>'+
+ '<section class="card question quiz-card"><div class="row spread"><span class="pill">'+(q.official||'自編題')+'</span><span class="muted micro">'+topics[q.topic][1]+(q.levelUnrated?'':' · '+difficultyNames[q.level])+'</span></div>'+
  (mode==='mock'?'<div class="row spread block"><strong id="clock" aria-live="off"></strong><button class="btn" id="early-finish">提早交卷</button></div>':'')+
- '<h2 class="block">'+rich(q.prompt)+'</h2>'+
+ '<h2 class="block" id="quiz-prompt" tabindex="-1">'+rich(q.prompt)+'</h2>'+
  questionMaterial(q)+
- '<div class="block" role="group" aria-label="選擇答案">'+q.choices.map((_,i)=>'<button class="btn choice" data-choice="'+i+'" aria-pressed="'+(item.selected===i)+'" '+(finished||item.attempted.has(i)?'disabled':'')+'>'+optionDisplay(q,i)+'</button>').join('')+'</div>'+
+ '<div class="block quiz-choices" role="group" aria-label="選擇答案">'+q.choices.map((_,i)=>'<button class="btn choice'+(finished&&i===q.answer?' choice-correct':'')+'" data-choice="'+i+'" aria-pressed="'+(item.selected===i)+'" '+(finished||item.attempted.has(i)?'disabled':'')+'>'+optionDisplay(q,i)+'</button>').join('')+'</div>'+
  (item.error&&!finished?'<div class="feedback" id="quiz-feedback" tabindex="-1"><b class="incorrect">'+(item.hint?'再試一次 · 提示 '+item.hint:'尚未答對，可以再試一次。')+'</b>'+(item.hint?'<p>'+rich(q.hints[item.hint-1])+'</p>':'')+'</div>':'')+
  (finished?'<div class="feedback"><b class="'+(item.solved?'success':'incorrect')+'">'+(item.solved?'答對了':'本題需要複習')+' · 正解 '+letter(q.answer)+'</b><p>'+rich(q.explain||'答案依官方選擇題答案表。這題目前可核對答案。')+'</p>'+(q.source?'<p><a href="'+q.source+'" target="_blank" rel="noopener">查看題目來源</a></p>':'')+'</div>':'')+
- '<div class="row block">'+(finished?'<button class="btn primary" id="next-question">'+(quiz.done.length>=quiz.count?'看結果':'下一題')+'</button>':'<button class="btn primary" id="submit" '+(item.selected===null?'disabled':'')+'>'+(mode==='mock'?'確認並下一題':'提交答案')+'</button>'+(item.error?'<button class="btn" id="reveal">'+(q.explain?'看完整解析':'看官方答案')+'</button>':'')+(item.hint<q.hints.length&&item.error&&mode!=='mock'?'<button class="btn" id="hint">下一個提示</button>':''))+
- btn(mode==='official'?'真題篩選':'測驗選單',mode==='official'?'quiz/official-bank':'quiz')+(mode!=='mock'&&Object.hasOwn(lessons,q.topic)?btn('查主題講義','study/'+q.topic+'/quiz-'+quiz.route):'')+'</div></section>';
+ '<div class="row quiz-help">'+(item.error&&!finished?'<button class="btn" id="reveal">'+(q.explain?'看完整解析':'看官方答案')+'</button>':'')+(item.hint<q.hints.length&&item.error&&!finished?'<button class="btn" id="hint">下一個提示</button>':'')+'</div>'+
+ '<div class="quiz-action">'+(finished?'<button class="btn primary" id="next-question">'+(quiz.done.length>=quiz.count?'看結果':'下一題')+'</button>':'<button class="btn primary" id="submit" '+(item.selected===null?'disabled':'')+'>'+(mode==='mock'?'確認並下一題':'提交答案')+'</button>')+'</div></section>'+
+ '<div class="row question quiz-links">'+btn(mode==='official'?'真題篩選':mode==='due'?'回錯題清單':'測驗選單',mode==='official'?'quiz/official-bank':mode==='due'?'review':'quiz')+(mode!=='mock'&&Object.hasOwn(lessons,q.topic)?btn('查主題講義','study/'+q.topic+'/quiz-'+quiz.route):'')+'</div>';
  const newRound=$('#new-round');
  if(newRound)newRound.onclick=()=>startQuiz(quiz.mode,quiz.topic);
  $$('[data-choice]').forEach(e=>e.onclick=()=>{
@@ -259,7 +277,7 @@ function showQuestion(){
   $$('[data-choice]').forEach(x=>x.setAttribute('aria-pressed',x===e?'true':'false'));
   $('#submit').disabled=false;
  });
- if(finished){$('#next-question').onclick=nextQuestion;return;}
+ if(finished){$('#next-question').onclick=()=>{nextQuestion();($('#quiz-prompt')??main).focus();};return;}
  $('#submit').onclick=submit;
  const hint=$('#hint');
  if(hint)hint.onclick=()=>{item.hint++;showQuestion();$('#quiz-feedback').focus();};
@@ -297,12 +315,25 @@ function quizSummary(expired=false){
 }
 function reviewRoom(){
  const list=Object.entries(state.reviews).sort((a,b)=>a[1].stage===5&&b[1].stage!==5?1:b[1].stage===5&&a[1].stage!==5?-1:a[1].due.localeCompare(b[1].due));
- const due=list.filter(([,r])=>r.stage<5&&r.due<=day()).length;
+ const today=day();
+ const status=r=>r.stage===5?'mastered':r.due<=today?'due':'upcoming';
+ const due=list.filter(([,r])=>status(r)==='due').length;
+ const filters=[['all','全部',list.length],['due','已到期',due],['upcoming','未到期',list.filter(([,r])=>status(r)==='upcoming').length],['mastered','已熟練',list.filter(([,r])=>status(r)==='mastered').length]];
+ const active=readSession('review-filter','all');
+ const visible=list.filter(([,r])=>active==='all'||active===status(r));
  const byCat=categories.map(c=>[c,list.filter(([,r])=>r.category===c&&r.stage<5).length]);
- main.innerHTML=header('錯題複習','把卡住的觀念排進第 1、3、7、14、30 天的間隔複習。')+
- '<div class="grid"><section class="card"><div class="row spread section-head"><h2>錯題清單</h2>'+(due?btn('開始複習 · '+due+' 題','quiz/due','primary'):'<span class="pill">今天沒有到期題</span>')+'</div>'+
- (list.length?list.map(([id,r],i)=>{const q=qById.get(id);return '<article class="review-item"><div class="row spread"><h3>'+topics[q.topic][1]+'</h3><span class="pill">'+(r.stage===5?'已熟練':r.due<=day()?'已到期':r.due)+'</span></div><p class="muted micro">'+(q.official||'自編題')+' · '+(r.stage===5?'完成 5 次複習':'第 '+intervals[r.stage]+' 天複習')+'</p><details class="block"><summary>查看題目與近期作答</summary><p>'+rich(q.prompt)+'</p>'+questionMaterial(q)+'<p class="muted micro">'+state.attempts.filter(a=>a.id===id).slice(-6).map(a=>a.date+' '+letter(a.choice)+(a.correct?' 正確':' 錯誤')).join(' · ')+'</p></details><div class="row spread block"><label class="select" for="category-'+i+'">錯誤類型<select id="category-'+i+'" data-review="'+id+'">'+categories.map(c=>'<option '+(c===r.category?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'+(Object.hasOwn(lessons,q.topic)?btn('主題講義','study/'+q.topic)+btn('同觀念練習','quiz/'+q.topic):btn('同科真題','quiz/official-all-'+q.examSubject+'-12'))+'</div></article>';}).join(''):'<p>完成第一次測驗後，錯題會自動加入這裡。</p>'+btn('開始測驗','quiz'))+
+ main.innerHTML=header('錯題複習','依到期日重練，看看哪些觀念還需要加強。')+
+ '<section class="card review-due row spread"><div><h2>'+(due?'今天有 '+due+' 題可以複習':'今天沒有到期題')+'</h2><p class="muted">答錯的題目會自動排入間隔複習。</p></div>'+(due?btn('開始複習 · '+due+' 題','quiz/due','primary'):btn('開始測驗','quiz'))+'</section>'+
+ '<div class="grid review-layout block"><section class="card"><h2>錯題清單</h2>'+
+ '<div class="row review-filters" role="group" aria-label="篩選錯題">'+filters.map(([id,label,count])=>'<button class="chip" data-review-filter="'+id+'" aria-pressed="'+(id===active)+'">'+label+' '+count+'</button>').join('')+'</div>'+
+ (visible.length?visible.map(([id,r],i)=>{const q=qById.get(id);const s=status(r);return '<article class="review-item"><div class="row spread"><h3>'+topics[q.topic][1]+'</h3><span class="pill review-badge '+s+'">'+(s==='mastered'?'已熟練':s==='due'?'已到期':r.due)+'</span></div><p class="muted micro">'+(q.official||'自編題')+' · '+(s==='mastered'?'完成 5 次複習':'第 '+intervals[r.stage]+' 天複習')+'</p><details class="block"><summary>查看題目與近期作答</summary><p>'+rich(q.prompt)+'</p>'+questionMaterial(q)+'<p class="muted micro">'+state.attempts.filter(a=>a.id===id).slice(-6).map(a=>a.date+' '+letter(a.choice)+(a.correct?' 正確':' 錯誤')).join(' · ')+'</p></details><div class="row review-item-actions block"><label class="select" for="category-'+i+'">錯誤類型<select id="category-'+i+'" data-review="'+id+'">'+categories.map(c=>'<option '+(c===r.category?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'+(Object.hasOwn(lessons,q.topic)?btn('主題講義','study/'+q.topic)+btn('同觀念練習','quiz/'+q.topic):btn('同科真題','quiz/official-all-'+q.examSubject+'-12'))+'</div></article>';}).join(''):'<p class="review-empty muted">'+(list.length?'這個篩選目前沒有題目。':'答錯的題目會出現在這裡。')+'</p>')+
  '</section><aside class="card"><h2>待加強的錯誤類型</h2><table class="data-table"><tbody>'+byCat.map(([c,n])=>'<tr><th scope="row">'+c+'</th><td>'+n+' 題</td></tr>').join('')+'</tbody></table><p class="muted micro block">完成到期題後，後續複習會換同觀念變化題。每次首次答對才往下一個間隔前進。</p></aside></div>';
+ $$('[data-review-filter]').forEach(e=>e.onclick=()=>{
+  const filter=e.dataset.reviewFilter;
+  writeSession('review-filter',filter);
+  reviewRoom();
+  $('[data-review-filter="'+filter+'"]').focus({preventScroll:true});
+ });
  $$('[data-review]').forEach(e=>e.onchange=()=>{state.reviews[e.dataset.review].category=e.value;save();reviewRoom();document.getElementById(e.id).focus({preventScroll:true});});
 }
 function settingsRoom(){
