@@ -66,7 +66,6 @@ function rotatingRound(){
  return ['unit','mixed','official'].includes(quiz.mode)&&!quiz.route.startsWith('question-');
 }
 function saveQuizDraft(){
- if(quiz.mode==='mock')return;
  const serialize=({q,attempted,...item})=>({...item,id:q.id,attempted:[...attempted]});
  const {item,done,pool,used,...draft}=quiz;
  writeSession('quiz:'+quiz.route,{...draft,item:serialize(item),done:done.map(serialize),pool:pool?.map(q=>q.id),used:[...used]});
@@ -75,8 +74,17 @@ function resumeQuiz(route){
  const saved=readSession('quiz:'+route,null);
  if(!saved||saved.route!==route||!qById.has(saved.item?.id))return false;
  if(saved.mode==='due'&&saved.queue.some(id=>!state.reviews[id]))return false;
+ if(saved.mode==='mock'){
+  if(route!=='mock'||!Number.isFinite(saved.deadline)||!Number.isInteger(saved.count)||saved.count<1||saved.count>12||!Array.isArray(saved.done)||
+   !Array.isArray(saved.mockOrder)||saved.mockOrder.length!==saved.count||new Set(saved.mockOrder).size!==saved.count||
+   saved.mockOrder.some(id=>!qById.has(id))||saved.done.length>saved.count||saved.done.some((x,i)=>x?.id!==saved.mockOrder[i]||
+    !Number.isInteger(x.selected)||x.selected<0||x.selected>=qById.get(x.id).choices.length)||
+   (saved.mockEnd!==undefined&&!['submitted','expired'].includes(saved.mockEnd))||
+   (!saved.mockEnd&&saved.item.id!==saved.mockOrder[saved.done.length]))return false;
+ }
  const restore=({id,attempted,...item})=>({...item,q:qById.get(id),attempted:new Set(attempted)});
  quiz={...saved,item:restore(saved.item),done:saved.done.map(restore),pool:saved.pool?.map(id=>qById.get(id)).filter(Boolean),used:new Set(saved.used)};
+ if(quiz.mode==='mock'&&(quiz.mockEnd||Date.now()>=quiz.deadline)){quizSummary(Date.now()>=quiz.deadline);return true;}
  if(!state.seen.includes(quiz.item.q.id)){
   rememberQuestion(quiz.item.q.id);
   save(true);
@@ -121,9 +129,51 @@ function officialBankRoom(){
  start.onclick=()=>location.hash='quiz/official-'+year.value+'-'+subject.value+'-'+limit.value;
  update();
 }
+function termRoom(){
+ const subjects=['國文','數學','自然'];
+ const panels=subjects.map(subject=>'<section class="card"><h2>'+subject+'</h2><ul class="term-options">'+Object.entries(termSets).filter(([,set])=>set.subject===subject).map(([id,set])=>'<li><h3>'+set.title+'</h3><div class="row">'+(termLessons[id]?btn('從頭學','quiz/term-learn-'+id,'primary'):'')+btn((termLessons[id]?'直接練習':'三課混合練習')+' · '+set.ids.length+' 題','quiz/term-'+id)+'</div></li>').join('')+'</ul></section>').join('');
+ main.innerHTML=header('段考教學與練習','不熟就從頭學，熟了可以直接做題。每組從基礎到應用，一次只做一題。')+
+ '<p class="term-notice">12/3、12/4 優先練國文、數學、自然。內容依已知考試範圍編排，請對照老師的實際進度；還沒教的先跳過。</p>'+
+ '<div class="term-grid block">'+panels+'</div><section class="card block"><h2>要準備五科會考？</h2><p class="muted">這裡是段考專區。會考真題仍有國文、英文、數學、自然與社會，另有歷屆整卷。</p><div class="row block">'+btn('五科會考真題','quiz/official-bank')+btn('歷屆整卷','papers')+'</div></section>';
+}
+function termLessonRoom(id){
+ const l=Object.hasOwn(termLessons,id)?termLessons[id]:null;
+ if(!l){termRoom();return;}
+ const set=termSets[id],diagram=termDiagrams[id];
+ const source=set.subject==='國文'?'chinese':set.subject==='數學'?'math':'nature';
+ main.innerHTML='<div class="row study-nav">'+btn('回段考教學與練習','quiz/term')+'<span class="pill">'+set.subject+' · 段考</span></div>'+
+ header(set.title,l.goal)+'<div class="lesson-reader">'+
+ '<section class="card"><h2>1. 從零開始</h2><ol class="lesson-steps">'+l.sections.map(([h,p])=>'<li><h3>'+h+'</h3><p>'+rich(p)+'</p></li>').join('')+'</ol>'+
+ (diagram?'<figure class="term-figure"><svg viewBox="0 0 290 176" role="img" aria-label="'+diagram[0]+'" fill="none" stroke="currentColor" stroke-width="2">'+diagram[1]+'</svg><figcaption>'+diagram[0]+'</figcaption></figure>':'')+'</section>'+
+ '<section class="card"><h2>2. 跟著做一題</h2><p class="block">'+rich(l.example[0])+'</p><ol id="term-steps" class="lesson-steps" aria-live="polite"></ol><div class="row block"><button type="button" class="btn primary" id="term-step">看第一步</button><button type="button" class="btn" id="term-reset">收起步驟</button></div></section>'+
+ '<section class="card"><h2>3. 先自己想</h2><p class="block">'+l.recall[0]+'</p><details class="lesson-answer block"><summary>想好再看參考答案</summary><p>'+l.recall[1]+'</p></details></section>'+
+ '<section class="card"><h2>4. 基礎到應用</h2><p class="muted">答錯先給提示，可以再試一次。做完能重練這輪答錯的題目。</p><div class="row block">'+btn('開始練習 · '+set.ids.length+' 題','quiz/term-'+id,'primary')+'</div></section>'+
+ '<aside class="card"><h2>參考資料與題目來源</h2><p class="muted micro">'+termSourceNotes[source]+'</p></aside></div>';
+ let i=0;
+ const button=$('#term-step');
+ const draw=()=>{$('#term-steps').innerHTML=l.example[1].slice(0,i).map(s=>'<li>'+rich(s)+'</li>').join('');button.disabled=i===l.example[1].length;button.textContent=i===0?'看第一步':button.disabled?'已看完':'看下一步';$('#term-reset').disabled=!i;};
+ button.onclick=()=>{i++;draw();if(button.disabled)$('#term-reset').focus();};
+ $('#term-reset').onclick=()=>{i=0;draw();button.focus();};
+ draw();
+}
+function startTerm(route){
+ const id=route.slice(5).replace(/-retry$/,'');
+ const set=Object.hasOwn(termSets,id)?termSets[id]:null;
+ if(!set){termRoom();return;}
+ const review=route.endsWith('-retry');
+ const retry=review?readSession('term-retry:'+id,[]):set.ids;
+ const ids=Array.isArray(retry)?set.ids.filter(i=>retry.includes(i)):[];
+ const pool=ids.map(i=>qById.get(i)).filter(Boolean);
+ if(!pool.length){termRoom();return;}
+ quiz={route,mode:'term',topic:id,pool,done:[],used:new Set(),level:2,count:pool.length};
+ nextQuestion();
+}
 function quizRoom(topic){
  clearInterval(quizClock);
- if(topic&&topic!=='mock'&&resumeQuiz(topic))return;
+ if(topic&&resumeQuiz(topic))return;
+ if(topic==='term'){termRoom();return;}
+ if(topic?.startsWith('term-learn-')){termLessonRoom(topic.slice(11));return;}
+ if(topic?.startsWith('term-')){startTerm(topic);return;}
  if(topic==='due'){startDue();return;}
  if(topic==='official-bank'){officialBankRoom();return;}
  if(bankRoute.test(topic??'')){startQuiz('official');return;}
@@ -139,7 +189,8 @@ function quizRoom(topic){
  const initial=units.includes(preference)?preference:recommendedUnit;
  const subjects=Object.entries(groups).filter(([id])=>units.some(k=>topicGroup(k)===id));
  main.innerHTML=header('智慧測驗','先自己作答，再看提示與解析。')+
- '<section class="grid quiz-menu"><article class="card"><h2>單元測驗</h2><div class="unit-filters"><label class="select" for="quiz-subject">科目<select id="quiz-subject">'+subjects.map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+'</select></label><label class="select" for="topic-choice">考點<select id="topic-choice"></select></label></div><button class="btn primary block" id="unit-start">開始單元測驗</button></article>'+
+ '<section class="card term-entry row spread"><div><h2>段考教學與練習</h2><p class="muted">國文、數學、自然，選一個已教過的單元。</p></div>'+btn('選段考範圍','quiz/term','primary')+'</section>'+
+ '<section class="grid quiz-menu block"><article class="card"><h2>單元測驗</h2><div class="unit-filters"><label class="select" for="quiz-subject">科目<select id="quiz-subject">'+subjects.map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+'</select></label><label class="select" for="topic-choice">考點<select id="topic-choice"></select></label></div><button class="btn primary block" id="unit-start">開始單元測驗</button></article>'+
  '<article class="card"><h2>綜合練習</h2><div class="quiz-menu-links"><button id="mixed" class="btn">混合測驗 <small>最多 8 題</small></button><button id="mock" class="btn">短版模擬考 <small>12 題 · 18 分鐘</small></button><a class="btn" href="#quiz/official-bank">歷屆真題 <small>'+questions.filter(q=>q.official).length+' 題</small></a>'+btn('歷屆整卷','papers')+'</div></article></section>'+
  '<details class="card block"><summary>題庫來源</summary><p>目前收錄 '+questions.filter(q=>q.official).length+' 題已核對的正式歷屆題及 '+questions.filter(q=>!q.official).length+' 題自編題。正式題標示年份與題號，附來源及原圖（若題目有圖）。</p></details>';
  const subject=$('#quiz-subject'),unit=$('#topic-choice');
@@ -154,6 +205,11 @@ function quizRoom(topic){
  unit.onchange=()=>writeSession('unit-quiz-filter',unit.value);
  $('#unit-start').onclick=()=>location.hash='quiz/'+unit.value;
  $('#mixed').onclick=()=>location.hash='quiz/mixed';
+ const savedMock=readSession('quiz:mock',null);
+ if(savedMock?.route==='mock'&&Array.isArray(savedMock.done)&&Number.isInteger(savedMock.count)){
+  const title=savedMock.mockEnd||Date.now()>=savedMock.deadline?'查看短版模考結果':'繼續短版模擬考';
+  $('#mock').innerHTML=title+' <small>已作答 '+savedMock.done.length+' / '+savedMock.count+' 題</small>';
+ }
  $('#mock').onclick=()=>location.hash='quiz/mock';
 }
 function startQuiz(mode,topic,single){
@@ -164,6 +220,19 @@ function startQuiz(mode,topic,single){
  const pool=single?bank:roundPool(bank,mode);
  const level=topic&&stats(q=>q.topic===topic).n&&stats(q=>q.topic===topic).p<55?1:2;
  quiz={route:currentRoute().topic,mode,topic,pool,bankSize:bank.length,revisiting:bank.length>0&&bank.every(q=>state.seen.includes(q.id)),done:[],used:new Set(),level,count:Math.min(pool.length,mode==='unit'?5:mode==='mixed'?8:mode==='official'?Number(limit):12),deadline:mode==='mock'?Date.now()+18*60*1000:null};
+ if(mode==='mock'){
+  const remaining=[...pool], ordered=[], seenRank=new Map(state.seen.map((id,i)=>[id,i]));
+  const counts={};
+  while(ordered.length<quiz.count){
+   const score=q=>qPriority(q,2)-9*(counts[topicGroup(q.topic)]??0);
+   remaining.sort((a,b)=>(seenRank.get(a.id)??-1)-(seenRank.get(b.id)??-1)||score(b)-score(a));
+   const q=remaining.shift();
+   ordered.push(q.id);
+   const group=topicGroup(q.topic);counts[group]=(counts[group]??0)+1;
+  }
+  quiz.mockOrder=ordered;
+  quiz.pool=ordered.map(id=>qById.get(id));
+ }
  nextQuestion();
 }
 function startDue(){
@@ -174,12 +243,14 @@ function startDue(){
  nextQuestion();
 }
 function chooseQuestion(){
+ if(quiz.mode==='mock')return {q:qById.get(quiz.mockOrder[quiz.done.length])};
  if(quiz.mode==='due'){
   const id=quiz.queue[quiz.done.length],original=qById.get(id),r=state.reviews[id];
   const variants=Object.hasOwn(lessons,original.topic)?questions.filter(q=>q.topic===original.topic&&q.id!==id).sort((a,b)=>a.level-b.level):[];
   return {q:r.stage&&variants.length?variants[(r.stage-1)%variants.length]:original,reviewId:id};
  }
  const available=quiz.pool.filter(q=>!quiz.used.has(q.id));
+ if(quiz.mode==='term')return {q:available[0]};
  const seenRank=new Map(state.seen.map((id,index)=>[id,index]));
  const count=(q)=>quiz.done.filter(a=>topicGroup(a.q.topic)===topicGroup(q.topic)).length;
  available.sort((a,b)=>(seenRank.get(a.id)??-1)-(seenRank.get(b.id)??-1)||
@@ -229,6 +300,7 @@ function submit(){
  if(item.selected===null||item.revealed)return;
  const {q,selected}=item;
  if(quiz.mode==='mock'){
+  if(quiz.mockEnd)return;
   if(Date.now()>=quiz.deadline){quizSummary(true);return;}
   item.firstCorrect=record(q,selected,true);
   if(!item.firstCorrect)reviewWrong(q.id,q.category);
@@ -252,7 +324,7 @@ function showQuestion(){
  saveQuizDraft();
  const {item,mode}=quiz, q=item.q;
  const finished=item.revealed, questionNumber=quiz.done.length+(finished?0:1);
- const modeLabel={unit:'單元測驗',mixed:'混合測驗',official:'正式歷屆題',mock:'短版模擬考',due:'間隔複習'}[mode];
+ const modeLabel={unit:'單元測驗',mixed:'混合測驗',official:'正式歷屆題',mock:'短版模擬考',due:'間隔複習',term:'段考快練 · '+(termSets[quiz.topic]?.title??'')}[mode];
  const canRotate=rotatingRound();
  const bankSize=quiz.bankSize??quiz.pool?.length??0;
  const rotationNote=canRotate?(bankSize===1?'此單元目前 1 題，可到混合測驗練其他題。':quiz.revisiting?'這個範圍的題目已看過一輪。先練最久沒看過的題。':''):'';
@@ -260,7 +332,7 @@ function showQuestion(){
  (canRotate&&bankSize>1?'<button class="btn" id="new-round">換一批題</button>':'')+'</div><progress class="quiz-progress" max="'+quiz.count+'" value="'+quiz.done.length+'" aria-label="已完成題數"></progress>'+
  (rotationNote?'<p class="muted micro">'+rotationNote+'</p>':'')+'</div>'+
  '<section class="card question quiz-card"><div class="row spread"><span class="pill">'+(q.official||'自編題')+'</span><span class="muted micro">'+topics[q.topic][1]+(q.levelUnrated?'':' · '+difficultyNames[q.level])+'</span></div>'+
- (mode==='mock'?'<div class="row spread block"><strong id="clock" aria-live="off"></strong><button class="btn" id="early-finish">提早交卷</button></div>':'')+
+ (mode==='mock'?'<div class="row spread block"><strong id="clock" aria-live="off" aria-label="剩餘時間"></strong><button class="btn" id="early-finish">提早交卷</button></div><p class="muted micro">同一分頁可繼續作答，離開頁面時仍會計時。</p>':'')+
  '<h2 class="block" id="quiz-prompt" tabindex="-1">'+rich(q.prompt)+'</h2>'+
  questionMaterial(q)+
  '<div class="block quiz-choices" role="group" aria-label="選擇答案">'+q.choices.map((_,i)=>'<button class="btn choice'+(finished&&i===q.answer?' choice-correct':'')+'" data-choice="'+i+'" aria-pressed="'+(item.selected===i)+'" '+(finished||item.attempted.has(i)?'disabled':'')+'>'+optionDisplay(q,i)+'</button>').join('')+'</div>'+
@@ -268,7 +340,7 @@ function showQuestion(){
  (finished?'<div class="feedback"><b class="'+(item.solved?'success':'incorrect')+'">'+(item.solved?'答對了':'本題需要複習')+' · 正解 '+letter(q.answer)+'</b><p>'+rich(q.explain||'答案依官方選擇題答案表。這題目前可核對答案。')+'</p>'+(q.source?'<p><a href="'+q.source+'" target="_blank" rel="noopener">查看題目來源</a></p>':'')+'</div>':'')+
  '<div class="row quiz-help">'+(item.error&&!finished?'<button class="btn" id="reveal">'+(q.explain?'看完整解析':'看官方答案')+'</button>':'')+(item.hint<q.hints.length&&item.error&&!finished?'<button class="btn" id="hint">下一個提示</button>':'')+'</div>'+
  '<div class="quiz-action">'+(finished?'<button class="btn primary" id="next-question">'+(quiz.done.length>=quiz.count?'看結果':'下一題')+'</button>':'<button class="btn primary" id="submit" '+(item.selected===null?'disabled':'')+'>'+(mode==='mock'?'確認並下一題':'提交答案')+'</button>')+'</div></section>'+
- '<div class="row question quiz-links">'+btn(mode==='official'?'真題篩選':mode==='due'?'回錯題清單':'測驗選單',mode==='official'?'quiz/official-bank':mode==='due'?'review':'quiz')+(mode!=='mock'&&Object.hasOwn(lessons,q.topic)?btn('查主題講義','study/'+q.topic+'/quiz-'+quiz.route):'')+'</div>';
+ '<div class="row question quiz-links">'+btn(mode==='official'?'真題篩選':mode==='due'?'回錯題清單':mode==='term'?'回段考教學與練習':'測驗選單',mode==='official'?'quiz/official-bank':mode==='due'?'review':mode==='term'?'quiz/term':'quiz')+(mode==='term'&&termLessons[quiz.topic]?btn('回本課教學','quiz/term-learn-'+quiz.topic):mode!=='mock'&&Object.hasOwn(lessons,q.topic)?btn('查主題講義','study/'+q.topic+'/quiz-'+quiz.route):'')+'</div>';
  const newRound=$('#new-round');
  if(newRound)newRound.onclick=()=>startQuiz(quiz.mode,quiz.topic);
  $$('[data-choice]').forEach(e=>e.onclick=()=>{
@@ -284,7 +356,7 @@ function showQuestion(){
  const reveal=$('#reveal');
  if(reveal)reveal.onclick=()=>finishQuestion(false);
  if(mode==='mock'){
-  $('#early-finish').onclick=()=>{if(confirm('現在交卷並查看已作答題目的解析？'))quizSummary();};
+  $('#early-finish').onclick=()=>{if(confirm('現在交卷並查看已作答題目的解析？'))quizSummary(Date.now()>=quiz.deadline);};
   initClock();
  }
 }
@@ -302,15 +374,27 @@ function initClock(){
 }
 function quizSummary(expired=false){
  clearInterval(quizClock);
- writeSession('quiz:'+quiz.route,null);
  const {done,mode}=quiz;
+ if(mode==='mock'){
+  if(!quiz.mockEnd){quiz.mockEnd=expired?'expired':'submitted';saveQuizDraft();}
+  expired=quiz.mockEnd==='expired';
+ }else writeSession('quiz:'+quiz.route,null);
  const correct=done.filter(x=>x.firstCorrect).length;
- main.innerHTML=header('測驗結果',(expired?'時間到 · ':'')+'首次答對 '+correct+' / '+done.length+' 題')+
+ const misses=mode==='term'?done.filter(x=>!x.firstCorrect).map(x=>x.q.id):[];
+ const retryRoute='term-'+quiz.topic+'-retry';
+ if(misses.length)writeSession('term-retry:'+quiz.topic,misses);
+ const score=mode==='mock'?'答對 '+correct+' / '+quiz.count+' 題 · 已作答 '+done.length+' 題 · 未作答 '+(quiz.count-done.length)+' 題':'首次答對 '+correct+' / '+done.length+' 題';
+ main.innerHTML=header('測驗結果',(expired?'時間到 · ':'')+score)+
  '<section class="card question"><h2>逐題解析</h2>'+
  (done.length?done.map(({q,firstCorrect,selected,attempted},i)=>'<details class="review-item"><summary>第 '+(i+1)+' 題 · '+topics[q.topic][1]+' · '+(firstCorrect?'首次答對':'需要檢討')+'</summary><p>'+rich(q.prompt)+'</p>'+questionMaterial(q)+'<p>作答 '+(attempted.size?[...attempted].map(letter).join('、'):letter(selected??-1)??'未作答')+'。正解 '+letter(q.answer)+(q.originalOptions?'':' · '+rich(q.choices[q.answer]))+'</p><p>'+rich(q.explain||'答案依官方選擇題答案表。這題目前可核對答案。')+'</p>'+(q.source?'<p><a href="'+q.source+'" target="_blank" rel="noopener">'+q.official+' · 來源</a></p>':'')+'</details>').join(''):'<p>這次沒有提交答案。</p>')+
- '<div class="row block">'+btn('複習錯題','review','primary')+
+ '<div class="row block">'+(misses.length?'<button class="btn primary" id="term-retry">重練這輪錯題 · '+misses.length+' 題</button>':'')+btn('複習錯題','review',misses.length?'':'primary')+
  ((rotatingRound()&&(quiz.bankSize??quiz.pool.length)>1)||mode==='mock'?'<button class="btn" id="repeat">開始下一輪</button>':'')+
- btn(mode==='official'?'真題篩選':'測驗選單',mode==='official'?'quiz/official-bank':'quiz')+'</div></section>';
+ btn(mode==='official'?'真題篩選':mode==='term'?'換段考範圍':'測驗選單',mode==='official'?'quiz/official-bank':mode==='term'?'quiz/term':'quiz')+'</div></section>';
+ if($('#term-retry'))$('#term-retry').onclick=()=>{
+  writeSession('quiz:'+retryRoute,null);
+  if(currentRoute().topic===retryRoute){startTerm(retryRoute);$('#quiz-prompt')?.focus();}
+  else location.hash='quiz/'+retryRoute;
+ };
  if($('#repeat'))$('#repeat').onclick=()=>startQuiz(mode,quiz.topic);
 }
 function reviewRoom(){

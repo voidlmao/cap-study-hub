@@ -147,7 +147,7 @@ function home(){
  main.innerHTML=`<section class="home-hero">
  <div class="home-start"><span class="home-phase">${afterExam?'第一至第四冊模考':'12/03–12/04 段考複習'}</span><h1>${nextToday?'今日複習':'今日任務已完成'}</h1>
  <p>${nextToday?topics[nextToday.k][1]+' · '+nextToday.time+' 分鐘':'推薦接著練習：'+topics[rec][1]}</p>
- <div class="row home-actions">${nextToday?btn(icon('play')+' 開始複習',topicLink(nextToday.k)+'/task-'+t,'primary'):btn('開啟推薦主題',topicLink(rec),'primary')}${afterExam?'':btn('國文段考三課','study/huangzhou','home-secondary')}</div></div>
+ <div class="row home-actions">${nextToday?btn(icon('play')+' 開始複習',topicLink(nextToday.k)+'/task-'+t,'primary'):btn('開啟推薦主題',topicLink(rec),'primary')}${afterExam?'':btn('段考教學與練習','quiz/term','home-secondary')}</div></div>
  <div class="home-deadlines" role="group" aria-label="考試倒數">
  ${metric('calendar','段考',afterExam?'已結束':mid>0?mid+' 天':'考試期間','12/03–12/04')}
  ${metric('quiz','會考',cap>0?cap+' 天':cap>=-1?'考試期間':'已結束','2027/05/15–16','teal')}</div></section>
@@ -159,7 +159,7 @@ function home(){
  <section class="home-shortcuts" aria-labelledby="shortcuts-heading"><h2 id="shortcuts-heading">快速開始</h2>
  ${shortcuts.map(([key,label,description,route])=>'<a class="card home-shortcut" href="#'+route+'"><span class="tile">'+icon(key)+'</span><span><strong>'+label+'</strong><small>'+description+'</small></span></a>').join('')}</section></div>
  <details class="card home-progress block"><summary>各科掌握度 <span class="muted micro">首次答對率</span></summary><div class="home-progress-grid">${Object.keys(groups).map(k=>progress(groups[k],stats(q=>topicGroup(q.topic)===k))).join('')}</div><div class="row spread block"><span>推薦複習 · ${topics[rec][1]}</span>${btn('開啟推薦主題',topicLink(rec))}</div></details>
- <details class="card block"><summary>段考範圍與會考日期</summary><p>數學 1-4～2-2、理化 2-2～3-4、國文第 4～6 課、地科第 6 章、社會第 3～4 課。英文範圍尚未確認。</p><p>12 月 4 日 18:00 起切換至第一至第四冊模考複習。<a href="https://rb002.tcpa.edu.tw/p/404-1005-51386.php?Lang=zh-tw" target="_blank" rel="noopener">116 年會考日期公告</a></p></details>`;
+ <details class="card block"><summary>段考範圍與會考日期</summary><p>數學 1-4～2-2、理化 2-2～3-4、國文第 4～6 課＋語文天地一、地科第 6 章、社會第 3～4 課。英文範圍尚未確認。</p><p>12 月 4 日 18:00 起切換至第一至第四冊模考複習。<a href="https://rb002.tcpa.edu.tw/p/404-1005-51386.php?Lang=zh-tw" target="_blank" rel="noopener">116 年會考日期公告</a></p></details>`;
  $('#prev-day').onclick=()=>{planDate=plus(planDate,-1);home();$('#prev-day').focus();};
  $('#next-day').onclick=()=>{planDate=plus(planDate,1);home();$('#next-day').focus();};
  $('#today').onclick=()=>{planDate=day();home();$('#today').focus();};

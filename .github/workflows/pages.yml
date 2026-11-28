@@ -31,7 +31,9 @@ jobs:
           cat .pages-input/115-nature.pdf.[0-9][0-9] > "$site/papers/115-nature.pdf"
           printf '%s\n' 'd6a4d8ad98fb7dd5bafd8a69741d0c9d8b80a80a240becf96300bcdfc4dd96f6  papers/115-nature.pdf' | (cd "$site" && sha256sum --strict --check)
           test -f "$site/index.html"
-          test "$(find "$site" -type f | wc -l)" -eq 259
+          test -f "$site/term-practice-data.js"
+          test -f "$site/term-lessons.js"
+          test "$(find "$site" -type f | wc -l)" -eq 261
       - uses: actions/upload-pages-artifact@v4
         with:
           path: ${{ runner.temp }}/cap-site
