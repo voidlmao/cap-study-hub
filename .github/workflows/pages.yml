@@ -38,8 +38,8 @@ jobs:
           node --check "$site/school-exams-data.js"
           node --check "$site/school-exams.js"
           test -f "$site/school-exams.css"
-          test "$(find "$site/school-exams" -type f | wc -l)" -eq 3
-          test "$(find "$site" -type f | wc -l)" -eq 269
+          test "$(find "$site/school-exams" -type f | wc -l)" -eq 9
+          test "$(find "$site" -type f | wc -l)" -eq 275
       - uses: actions/upload-pages-artifact@v4
         with:
           path: ${{ runner.temp }}/cap-site
