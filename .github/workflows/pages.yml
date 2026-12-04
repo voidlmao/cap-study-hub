@@ -35,7 +35,11 @@ jobs:
           test -f "$site/term-lessons.js"
           test -f "$site/atlas-integration.css"
           node --check "$site/atlas-integration.js"
-          test "$(find "$site" -type f | wc -l)" -eq 263
+          node --check "$site/school-exams-data.js"
+          node --check "$site/school-exams.js"
+          test -f "$site/school-exams.css"
+          test "$(find "$site/school-exams" -type f | wc -l)" -eq 3
+          test "$(find "$site" -type f | wc -l)" -eq 269
       - uses: actions/upload-pages-artifact@v4
         with:
           path: ${{ runner.temp }}/cap-site
