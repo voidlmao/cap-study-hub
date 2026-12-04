@@ -15,7 +15,7 @@ const prior=render;
 render=function(){
  prior();
  const r=currentRoute();
- if(r.page==='school-exams'){const p=papers.find(x=>x.id===r.topic);p?test(p):catalog();}
+ if(r.page==='school-exams'){const p=papers.find(x=>x.id===r.topic);if(p){if(lastPaper!==p.id){wrongOnly=false;lastPaper=p.id;}test(p);}else catalog();}
  else if(r.page==='quiz'&&!r.topic||r.page==='papers'&&!r.topic||r.page==='tcool'){
  main.insertAdjacentHTML('afterbegin','<section class="school-entry"><div><span class="atlas-eyebrow">全臺國中真題</span><h2>逐題線上作答</h2><p>保留原題圖表、原始選項與校方答案。</p></div>'+btn('進入真題測驗','school-exams','primary')+'</section>');
  }
@@ -39,10 +39,10 @@ function catalog(){
  function draw(){const q=search.value.trim().toLowerCase();const list=papers.filter(p=>(!city.value||city.value===p.city)&&(!q||(p.school+' '+p.title+' '+p.subject+' '+p.city).toLowerCase().includes(q)));$('#school-list').innerHTML=list.length?list.map(p=>{const r=draft(p),s=stats(p,r);return '<article class="atlas-source"><div><span class="pill">'+esc(p.city)+' · '+esc(p.subject)+'</span><h3>'+esc(p.school)+'｜'+esc(p.title)+'</h3><p class="muted">'+p.questions.length+' 題 · '+(r.submitted?'已完成 '+s.correct+'/'+p.questions.length:s.answered?'已作答 '+s.answered+' 題':'尚未開始')+'</p></div>'+btn(r.submitted?'查看結果':s.answered?'繼續作答':'開始測驗','school-exams/'+p.id,'primary')+'</article>'}).join(''):'<p class="muted block">沒有符合條件的已匯入試卷。</p>';}
  search.oninput=draw;city.onchange=draw;draw();
 }
-function crop(p,q){
- return q.parts.map((a,i)=>'<figure class="school-question-image"><div class="school-crop" style="aspect-ratio:'+a.ratio+'"><img src="school-exams/'+esc(p.pages[a.page-1])+'" alt="原始試題第 '+q.number+' 題'+(q.parts.length>1?'（第 '+(i+1)+' 部分）':'')+'" style="width:'+(10000/a.w)+'%;left:'+(-100*a.x/a.w)+'%;top:'+(-100*a.y/a.h)+'%" draggable="false"></div></figure>').join('');
+function crop(p,q,parts=q.parts,kind='原始試題'){
+ return parts.map((a,i)=>'<figure class="school-question-image"><div class="school-crop" style="aspect-ratio:'+a.ratio+'"><img src="school-exams/'+esc(p.pages[a.page-1])+'" alt="'+kind+'第 '+q.number+' 題'+(parts.length>1?'（第 '+(i+1)+' 部分）':'')+'" style="width:'+(10000/a.w)+'%;left:'+(-100*a.x/a.w)+'%;top:'+(-100*a.y/a.h)+'%" draggable="false"></div></figure>').join('');
 }
-let wrongOnly=false;
+let wrongOnly=false,lastPaper=null;
 function recordResult(p,r){
  const s=stats(p,r);
  try{const raw=JSON.parse(localStorage.getItem(logKey)||'[]'),list=Array.isArray(raw)?raw:[];if(list.some(x=>x.id===r.attemptId))return;
@@ -57,7 +57,7 @@ function test(p){
  main.innerHTML='<div class="row spread">'+btn('← 全臺真題測驗','school-exams')+'<span class="muted micro">'+esc(p.school)+' · '+esc(p.subject)+'</span></div>'+
  header(p.title,'原題逐題練習｜'+n+' 題')+
  (r.submitted?'<section class="school-entry"><div><span class="atlas-eyebrow">測驗結果</span><h2>'+Math.round(100*s.correct/n)+'% · '+s.correct+' / '+n+' 答對</h2><p>已作答 '+s.answered+' 題；未作答視為錯誤。</p></div><div class="row"><button class="btn" id="school-wrong" aria-pressed="'+wrongOnly+'">'+(wrongOnly?'顯示全部':'只看錯題')+'</button><button class="btn" id="school-restart">重新測驗</button></div></section>':'<div class="card school-progress"><div class="row spread"><strong>作答進度 '+s.answered+' / '+n+'</strong><span>第 '+q.number+' 題</span></div><progress max="'+n+'" value="'+s.answered+'"></progress></div>')+
- '<div class="school-test-layout"><section class="card school-test-card"><div class="row spread"><h2>第 '+q.number+' 題</h2><span class="pill">'+(r.submitted?(selected===q.answer?'正確':'待訂正'):'單選題')+'</span></div>'+crop(p,q)+
+ '<div class="school-test-layout"><section class="card school-test-card"><div class="row spread"><h2>第 '+q.number+' 題</h2><span class="pill">'+(r.submitted?(selected===q.answer?'正確':'待訂正'):'單選題')+'</span></div>'+(q.context?.length?'<div class="school-context"><span class="pill">共用圖表／閱讀材料</span>'+crop(p,q,q.context,'共用資料')+'</div>':'')+crop(p,q)+
  '<details class="block"><summary>顯示原始題本此頁</summary><img class="school-full-page" src="school-exams/'+esc(p.pages[q.parts[0].page-1])+'" alt="原始題本第 '+q.parts[0].page+' 頁">'+(q.parts.length>1&&q.parts[1].page!==q.parts[0].page?'<img class="school-full-page" src="school-exams/'+esc(p.pages[q.parts[1].page-1])+'" alt="原始題本續頁">':'')+'</details>'+
  '<div class="school-choices" role="group" aria-label="選擇答案">'+letters.map(l=>'<button class="btn school-choice '+(r.submitted&&l===q.answer?'school-correct':r.submitted&&l===selected&&l!==q.answer?'school-incorrect':'')+'" data-school-choice="'+l+'" aria-pressed="'+(selected===l)+'" '+(r.submitted?'disabled':'')+'>'+l+'</button>').join('')+'</div>'+
  (r.submitted?'<p class="school-answer">你的答案：'+(selected||'未作答')+' · 校方答案：'+q.answer+'</p>':'')+
