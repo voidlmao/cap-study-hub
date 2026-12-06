@@ -1,0 +1,280 @@
+{
+  "id": "school-mingzu-112-2-mid3-g8-english",
+  "title": "高雄市立民族國中 112 學年度第 2 學期二年級英語科第 3 次段考（閱讀測驗）",
+  "subject": "英文",
+  "examType": "school",
+  "year": 112,
+  "grade": 8,
+  "semester": 2,
+  "volume": 4,
+  "school": "高雄市立民族國中",
+  "source": "https://hakka.mtjh.kh.edu.tw/exam/exam-section.htm#e1122",
+  "pdf": "https://hakka.mtjh.kh.edu.tw/exam/1122/3/%E4%BA%8C%E8%8B%B1%E8%AA%9E.pdf",
+  "answerSource": "https://hakka.mtjh.kh.edu.tw/exam/1122/3/%E4%BA%8C%E8%8B%B1%E8%AA%9E.pdf#page=1",
+  "rights": "reference",
+  "rightsEvidence": "Link and scoring facts only. The school hosts the original paper, including its key on page 1.",
+  "paperSha256": "6c6f688b9f48068d2cb97a54f349facbb9f819b9d063a3891414a91b99eec14a",
+  "answerSha256": "6c6f688b9f48068d2cb97a54f349facbb9f819b9d063a3891414a91b99eec14a",
+  "paperPages": 8,
+  "answerKey": {
+    "sha256": "6c6f688b9f48068d2cb97a54f349facbb9f819b9d063a3891414a91b99eec14a",
+    "page": 1,
+    "numbers": {
+      "16": "C",
+      "17": "C",
+      "18": "A",
+      "19": "C",
+      "20": "C",
+      "21": "A",
+      "22": "A",
+      "23": "A",
+      "24": "B",
+      "25": "C",
+      "26": "B",
+      "27": "A",
+      "28": "B",
+      "29": "D",
+      "30": "D",
+      "31": "A",
+      "32": "D",
+      "33": "C",
+      "34": "C",
+      "35": "A",
+      "36": "B",
+      "37": "A",
+      "38": "D",
+      "39": "B",
+      "40": "B",
+      "41": "A",
+      "42": "D",
+      "43": "A",
+      "44": "C",
+      "45": "A",
+      "46": "D",
+      "47": "D",
+      "48": "C",
+      "49": "A",
+      "50": "B"
+    }
+  },
+  "questions": [
+    {
+      "number": 16,
+      "page": 3,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 17,
+      "page": 3,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 18,
+      "page": 3,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 19,
+      "page": 3,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 20,
+      "page": 3,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 21,
+      "page": 3,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 22,
+      "page": 3,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 23,
+      "page": 3,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 24,
+      "page": 3,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 25,
+      "page": 3,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 26,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 27,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 28,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 29,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 30,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 31,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 32,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 33,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 34,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 35,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 36,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 37,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 38,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 39,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 40,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 41,
+      "page": 5,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 42,
+      "page": 5,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 43,
+      "page": 5,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 44,
+      "page": 6,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 45,
+      "page": 6,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 46,
+      "page": 7,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 47,
+      "page": 7,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 48,
+      "page": 8,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 49,
+      "page": 8,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 50,
+      "page": 8,
+      "review": "verified",
+      "checkedAnswer": "B"
+    }
+  ],
+  "practicePages": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ]
+}

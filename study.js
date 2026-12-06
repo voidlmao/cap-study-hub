@@ -1,7 +1,7 @@
 const lessonStages=['段考優先','第 1～4 冊','會考延伸'];
 const koUnits=['density','matter','waves','optics','heat','atoms','chemistry','acid','kinetics','organic','pressure'];
 const koSource='https://www.efficient.com.tw/?product_id=15099&route=product%2Fproduct';
-const archiveSource='https://cap-rcpet.rcpet.edu.tw/';
+const archiveSource='https://cap.rcpet.edu.tw/examination.html';
 const examSubjects={math:['數學',80],nature:['自然',70],society:['社會',70],chinese:['國文',70],english:['英語閱讀',60]};
 let paperClock;
 const external=(label,url)=>'<a class="btn" href="'+url+'" target="_blank" rel="noopener">'+label+'</a>';

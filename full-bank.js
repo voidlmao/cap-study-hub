@@ -52,8 +52,7 @@ for(const [paper,positions] of Object.entries(officialPaperLocations)){
    original.examSubject=subject;
    return;
   }
-  const source=year==='115'?'papers/'+paper+'.pdf#page='+page:
-   'https://chatgpt.com/library?file_id='+paperLibraryIds[year][subject]+'&account_id=personal';
+  const source='papers/'+paper+'.pdf#page='+page;
   questions.push({
    id,examYear:year,examSubject:subject,
    topic:selectedTopics.get(number)??(baseTopic||fallback),

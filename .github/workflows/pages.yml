@@ -21,7 +21,7 @@ jobs:
           set -euo pipefail
           site="$RUNNER_TEMP/cap-site"
           mkdir -p "$site"
-          git archive --format=tar HEAD | tar -xf - -C "$site" --exclude=.pages-input --exclude=.github
+          git archive --format=tar HEAD -- .nojekyll '*.html' '*.css' '*.js' catalog exam-pages papers questions school-exams vendor | tar -xf - -C "$site" --exclude=scripts --exclude=tests
           cat .pages-input/114-nature.pdf.[0-9][0-9] > "$site/papers/114-nature.pdf"
           printf '%s\n' 'beb483b619deed702ffd8cd3320bd3a32e9921a168315ff6e14583790eb7bdb9  papers/114-nature.pdf' | (cd "$site" && sha256sum --strict --check)
           cat .pages-input/114-society.pdf.[0-9][0-9] > "$site/papers/114-society.pdf"
@@ -39,7 +39,11 @@ jobs:
           node --check "$site/school-exams.js"
           test -f "$site/school-exams.css"
           test "$(find "$site/school-exams" -type f | wc -l)" -eq 9
-          test "$(find "$site" -type f | wc -l)" -eq 275
+          python3 -B scripts/import_bank.py catalog-sources "$RUNNER_TEMP/verified-catalog"
+          diff -qr "$RUNNER_TEMP/verified-catalog" "$site/catalog"
+          node --test tests/test-loader.cjs
+          for module in "$site"/*.js; do node --check "$module"; done
+          for resource in workspace.css local-paper.js question-bank.js vendor/pdf-lib.min.js; do test -s "$site/$resource"; done
       - uses: actions/upload-pages-artifact@v4
         with:
           path: ${{ runner.temp }}/cap-site

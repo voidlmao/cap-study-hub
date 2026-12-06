@@ -1,0 +1,238 @@
+{
+  "id": "cap-111-math",
+  "title": "111 年國中教育會考數學科",
+  "subject": "數學",
+  "examType": "official",
+  "capSession": "regular",
+  "year": 111,
+  "source": "https://cap.rcpet.edu.tw/exam/111/111exam.html",
+  "pdf": "papers/111-math.pdf",
+  "answerSource": "https://drive.google.com/file/d/1IeMHI4BmTpC_2Oc1lQ1Qj6XWHDf9qwGd/view",
+  "rights": "reference",
+  "rightsEvidence": "Public records contain page references, editorial topic tags and scoring facts. The linked PDF is already in the baseline. Check the underlying grant separately before reproducing a paper.",
+  "paperSha256": "573b6a5b3a7b2564fcb32dd61cfc990ef302080ffcb601e3579a7bd88f365cf6",
+  "answerSha256": "37cc7270caaa0173522933c36217a24ed59cc389563d7f27bd360dbad0b62bee",
+  "answerKey": {
+    "sha256": "37cc7270caaa0173522933c36217a24ed59cc389563d7f27bd360dbad0b62bee",
+    "numbers": {
+      "1": "A",
+      "2": "D",
+      "3": "C",
+      "4": "B",
+      "5": "A",
+      "6": "D",
+      "7": "D",
+      "8": "A",
+      "9": "C",
+      "10": "C",
+      "11": "C",
+      "12": "B",
+      "13": "D",
+      "14": "C",
+      "15": "B",
+      "16": "A",
+      "17": "A",
+      "18": "B",
+      "19": "B",
+      "20": "C",
+      "21": "B",
+      "22": "A",
+      "23": "D",
+      "24": "D",
+      "25": "D"
+    },
+    "page": 1
+  },
+  "questions": [
+    {
+      "number": 1,
+      "page": 2,
+      "topic": "數線與絕對值",
+      "checkedAnswer": "A",
+      "review": "verified"
+    },
+    {
+      "number": 2,
+      "page": 2,
+      "topic": "多項式除法",
+      "checkedAnswer": "D",
+      "review": "verified"
+    },
+    {
+      "number": 3,
+      "page": 2,
+      "topic": "質因數",
+      "checkedAnswer": "C",
+      "review": "verified"
+    },
+    {
+      "number": 4,
+      "page": 2,
+      "topic": "柱體展開圖與體積",
+      "checkedAnswer": "B",
+      "review": "verified"
+    },
+    {
+      "number": 5,
+      "page": 3,
+      "topic": "分數運算",
+      "checkedAnswer": "A",
+      "review": "verified"
+    },
+    {
+      "number": 6,
+      "page": 3,
+      "topic": "平方根估算",
+      "checkedAnswer": "D",
+      "review": "verified"
+    },
+    {
+      "number": 7,
+      "page": 3,
+      "topic": "坐標與直線距離",
+      "checkedAnswer": "D",
+      "review": "verified"
+    },
+    {
+      "number": 8,
+      "page": 3,
+      "topic": "因式分解",
+      "checkedAnswer": "A",
+      "review": "verified"
+    },
+    {
+      "number": 9,
+      "page": 4,
+      "topic": "古典機率",
+      "checkedAnswer": "C",
+      "review": "verified"
+    },
+    {
+      "number": 10,
+      "page": 4,
+      "topic": "一元二次方程式",
+      "checkedAnswer": "C",
+      "review": "verified"
+    },
+    {
+      "number": 11,
+      "page": 4,
+      "topic": "一次方程式應用",
+      "checkedAnswer": "C",
+      "review": "verified"
+    },
+    {
+      "number": 12,
+      "page": 5,
+      "topic": "科學記號",
+      "checkedAnswer": "B",
+      "review": "verified"
+    },
+    {
+      "number": 13,
+      "page": 5,
+      "topic": "圓與弦心距",
+      "checkedAnswer": "D",
+      "review": "verified"
+    },
+    {
+      "number": 14,
+      "page": 5,
+      "topic": "直方圖與平均數",
+      "checkedAnswer": "C",
+      "review": "verified"
+    },
+    {
+      "number": 15,
+      "page": 6,
+      "topic": "中垂線與三角形",
+      "checkedAnswer": "B",
+      "review": "verified"
+    },
+    {
+      "number": 16,
+      "page": 6,
+      "topic": "樓層與數量關係",
+      "checkedAnswer": "A",
+      "review": "verified"
+    },
+    {
+      "number": 17,
+      "page": 7,
+      "topic": "平行線與角",
+      "checkedAnswer": "A",
+      "review": "verified"
+    },
+    {
+      "number": 18,
+      "page": 7,
+      "topic": "折扣與等式",
+      "checkedAnswer": "B",
+      "review": "verified"
+    },
+    {
+      "number": 19,
+      "page": 8,
+      "topic": "圓的切線與重心",
+      "checkedAnswer": "B",
+      "review": "verified"
+    },
+    {
+      "number": 20,
+      "page": 8,
+      "topic": "摺紙與相似形",
+      "checkedAnswer": "C",
+      "review": "verified"
+    },
+    {
+      "number": 21,
+      "page": 8,
+      "topic": "圓弧與圓周角",
+      "checkedAnswer": "B",
+      "review": "verified"
+    },
+    {
+      "number": 22,
+      "page": 9,
+      "topic": "二次函數圖形平移",
+      "checkedAnswer": "A",
+      "review": "verified"
+    },
+    {
+      "number": 23,
+      "page": 9,
+      "topic": "相似形面積比",
+      "checkedAnswer": "D",
+      "review": "verified"
+    },
+    {
+      "number": 24,
+      "page": 10,
+      "topic": "比值與表格",
+      "checkedAnswer": "D",
+      "review": "verified"
+    },
+    {
+      "number": 25,
+      "page": 10,
+      "topic": "一元一次不等式應用",
+      "checkedAnswer": "D",
+      "review": "verified"
+    }
+  ],
+  "paperPages": 13,
+  "keyColumns": {
+    "numbers": [
+      80,
+      175,
+      112,
+      675
+    ],
+    "answers": [
+      345,
+      175,
+      380,
+      675
+    ]
+  }
+}

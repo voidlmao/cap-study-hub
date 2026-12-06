@@ -71,12 +71,12 @@ const darkMedia=matchMedia('(prefers-color-scheme: dark)');
 function theme(){
  const dark=state.theme==='dark'||state.theme==='auto'&&darkMedia.matches;
  document.documentElement.dataset.theme=dark?'dark':'light';
- $('#theme').innerHTML=icon('moon')+' '+(dark?'淺色模式':'深色模式');
- $('#mobile-theme').innerHTML=icon('moon');
+ $('#theme').innerHTML=icon('moon')+' <span>'+(dark?'淺色':'深色')+'</span>';
+ $('#theme').setAttribute('aria-label',dark?'切換淺色模式':'切換深色模式');
 }
 function flip(){state.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';save();theme();if(currentRoute().page==='settings')render();}
 darkMedia.addEventListener('change',theme);
-$('#theme').onclick=$('#mobile-theme').onclick=flip;
+$('#theme').onclick=flip;
 function tex(s){return globalThis.katex.renderToString(s,{throwOnError:false,output:'htmlAndMathml'});}
 function rich(s){return s.split('$').map((part,i)=>i%2?'<span class="math">'+tex(part)+'</span>':part).join('');}
 function header(title,desc){return '<div class="page-head"><h1>'+title+'</h1><p class="muted">'+desc+'</p></div>';}
@@ -131,35 +131,34 @@ function progress(name,s){
  return '<div class="progress"><div class="row spread"><span>'+name+'</span><span class="muted">'+(s.n?s.p+'% · '+s.n+' 次':'待測驗')+'</span></div><div class="bar" role="progressbar" aria-label="'+name+'首次答對率" aria-valuenow="'+s.p+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+s.p+'%"></i></div></div>';
 }
 function home(){
- const t=day(), plan=getPlan(planDate), today=getPlan(t), rec=recommended();
- const nextToday=today.items.find(i=>!state.checks[t+':'+i.k]);
- const checked=plan.items.filter(i=>state.checks[planDate+':'+i.k]).length;
- const mid=remaining('2026-12-03'), cap=remaining('2027-05-15');
- const displayDate=dateLabel.format(new Date(planDate+'T12:00:00+08:00'));
- const due=Object.values(state.reviews).filter(r=>r.stage<5&&r.due<=t).length;
- const afterExam=examSwitch();
- const shortcuts=[
-  ['study','主題講義','按科目查觀念和例題','study'],
-  ['quiz','智慧測驗','依科目或單元開始作答','quiz'],
-  ['review','錯題複習',due?due+' 題今天可以複習':'查看做過的錯題','review'],
-  ['papers','歷屆整卷','原始題本、作答卡與評分','papers']
- ];
- main.innerHTML=`<section class="home-hero">
- <div class="home-start"><span class="home-phase">${afterExam?'第一至第四冊模考':'12/03–12/04 段考複習'}</span><h1>${nextToday?'今日複習':'今日任務已完成'}</h1>
- <p>${nextToday?topics[nextToday.k][1]+' · '+nextToday.time+' 分鐘':'推薦接著練習：'+topics[rec][1]}</p>
- <div class="row home-actions">${nextToday?btn(icon('play')+' 開始複習',topicLink(nextToday.k)+'/task-'+t,'primary'):btn('開啟推薦主題',topicLink(rec),'primary')}${afterExam?'':btn('段考教學與練習','quiz/term','home-secondary')}</div></div>
- <div class="home-deadlines" role="group" aria-label="考試倒數">
- ${metric('calendar','段考',afterExam?'已結束':mid>0?mid+' 天':'考試期間','12/03–12/04')}
- ${metric('quiz','會考',cap>0?cap+' 天':cap>=-1?'考試期間':'已結束','2027/05/15–16','teal')}</div></section>
- <div class="home-dashboard block"><section class="card home-plan" aria-labelledby="plan-heading"><div class="row spread"><h2 id="plan-heading">學習任務</h2><span class="muted micro">${plan.items.reduce((s,x)=>s+x.time,0)} 分鐘</span></div>
- <div class="plan-progress"><div class="row spread"><b>${displayDate}</b><span>${checked} / ${plan.items.length} 完成</span></div><progress max="${plan.items.length}" value="${checked}" aria-label="任務完成進度"></progress></div>
- <div class="row plan-dates" role="group" aria-label="切換任務日期"><button class="btn" id="prev-day">前一天</button><button class="btn" id="today" aria-pressed="${planDate===t}">今天</button><button class="btn" id="next-day">後一天</button></div>
- ${plan.items.map(({k,time},i)=>'<div class="task"><label for="task-'+i+'"><input type="checkbox" id="task-'+i+'" data-task="'+k+'" '+(state.checks[planDate+':'+k]?'checked':'')+'><span><b>'+topics[k][1]+'</b><small>'+groups[topicGroup(k)]+' · '+time+' 分鐘</small></span></label><a class="btn" aria-label="開啟'+topics[k][1]+'" href="#'+topicLink(k)+'/task-'+planDate+'">開啟</a></div>').join('')}
- ${planDate==='2026-12-03'?'<p class="muted micro">今晚先複習第二天要考的科目。請依學校考程調整順序。</p>':''}</section>
- <section class="home-shortcuts" aria-labelledby="shortcuts-heading"><h2 id="shortcuts-heading">快速開始</h2>
- ${shortcuts.map(([key,label,description,route])=>'<a class="card home-shortcut" href="#'+route+'"><span class="tile">'+icon(key)+'</span><span><strong>'+label+'</strong><small>'+description+'</small></span></a>').join('')}</section></div>
- <details class="card home-progress block"><summary>各科掌握度 <span class="muted micro">首次答對率</span></summary><div class="home-progress-grid">${Object.keys(groups).map(k=>progress(groups[k],stats(q=>topicGroup(q.topic)===k))).join('')}</div><div class="row spread block"><span>推薦複習 · ${topics[rec][1]}</span>${btn('開啟推薦主題',topicLink(rec))}</div></details>
- <details class="card block"><summary>段考範圍與會考日期</summary><p>數學 1-4～2-2、理化 2-2～3-4、國文第 4～6 課＋語文天地一、地科第 6 章、社會第 3～4 課。英文範圍尚未確認。</p><p>12 月 4 日 18:00 起切換至第一至第四冊模考複習。<a href="https://rb002.tcpa.edu.tw/p/404-1005-51386.php?Lang=zh-tw" target="_blank" rel="noopener">116 年會考日期公告</a></p></details>`;
+ const today=day(), plan=getPlan(planDate), todayPlan=getPlan(today);
+ const next=todayPlan.items.find(({k})=>!state.checks[today+':'+k]);
+ const checked=plan.items.filter(({k})=>state.checks[planDate+':'+k]).length;
+ const dateText=dateLabel.format(new Date(planDate+'T12:00:00+08:00'));
+ const legacyDue=Object.values(state.reviews).filter(r=>r.stage<intervals.length&&r.due<=today).length;
+ const bankDue=BankStudy.dueCount();
+ const due=legacyDue+bankDue;
+ const cap=remaining('2027-05-15');
+ const phase=examSwitch()?'第一至第四冊模考':'段考複習';
+ const subjects=[['國文','閱讀理解、語文知識'],['英文','字彙、文法、閱讀'],['數學','代數、幾何、統計'],['自然','生物、理化、地科'],['社會','地理、歷史、公民']];
+ const taskRows=plan.items.map(({k,time},i)=>`<div class="task"><label for="task-${i}"><input type="checkbox" id="task-${i}" data-task="${k}" ${state.checks[planDate+':'+k]?'checked':''}><span><b>${topics[k][1]}</b><small>${groups[topicGroup(k)]} · ${time} 分鐘</small></span></label><a class="btn" aria-label="開啟${topics[k][1]}" href="#${topicLink(k)}/task-${planDate}">開啟</a></div>`).join('');
+ main.innerHTML=`<section class="desk-intro" aria-labelledby="desk-heading">
+ <div><p class="desk-phase">${phase}</p><h1 id="desk-heading">學習總覽</h1><p class="desk-lede">${next?'今天先複習「'+topics[next.k][1]+'」，約 '+next.time+' 分鐘。':'今日任務已完成。接著練習「'+topics[recommended()][1]+'」。'}</p>
+ <div class="row desk-actions">${next?btn('繼續今日複習',topicLink(next.k)+'/task-'+today,'primary'):btn('開啟推薦主題',topicLink(recommended()),'primary')}${btn('瀏覽題庫','bank')}${examSwitch()?'':btn('段考教學與練習','quiz/term')}</div></div>
+ <div class="desk-date"><span>116 年國中教育會考</span><div><strong>${cap>0?cap:cap>=-1?'考試期間':'已結束'}</strong>${cap>0?'<span>天</span>':''}</div><small>2027 年 5 月 15–16 日</small></div>
+ </section>
+ <div class="desk-layout">
+ <section class="desk-panel home-plan" aria-labelledby="plan-heading">
+ <div class="desk-panel-head row spread"><div><h2 id="plan-heading">學習計畫</h2><p class="muted micro">${dateText} · ${plan.items.reduce((n,x)=>n+x.time,0)} 分鐘</p></div><div class="row plan-dates" role="group" aria-label="切換任務日期"><button class="btn" id="prev-day" aria-label="前一天">‹</button><button class="btn" id="today" aria-pressed="${planDate===today}">今天</button><button class="btn" id="next-day" aria-label="後一天">›</button></div></div>
+ <div class="desk-progress"><progress max="${plan.items.length}" value="${checked}" aria-label="任務完成進度"></progress><span>${checked} / ${plan.items.length} 完成</span></div>
+ ${taskRows}</section>
+ <section class="desk-panel desk-review" aria-labelledby="review-heading"><div class="desk-panel-head"><h2 id="review-heading">間隔複習</h2><p class="muted micro">今日到期錯題</p></div><div class="desk-queue"><strong>${due}</strong> 題</div>
+ <div class="row">${btn(due?'開始到期複習':'查看錯題筆記',bankDue?'review/bank':legacyDue?'quiz/due':'review','primary')}${btn('學習紀錄','progress')}</div></section>
+ </div>
+ <section class="desk-subjects" aria-labelledby="subject-heading"><div class="row spread"><h2 id="subject-heading">依科目練習</h2><a href="#bank">所有題目 <span aria-hidden="true">→</span></a></div>
+ <div class="subject-index">${subjects.map(([name,summary])=>`<a href="#bank/subject/${encodeURIComponent(name)}"><strong>${name}</strong><small>${summary}</small><span aria-hidden="true">→</span></a>`).join('')}</div>
+ </section>
+ <details class="desk-dates"><summary>段考範圍與會考日期</summary><p>12 月 3–4 日段考。數學 1-4～2-2、理化 2-2～3-4、國文第 4～6 課與語文天地一、地科第 6 章、社會第 3～4 課。英文範圍尚未確認。</p><p><a href="https://rb002.tcpa.edu.tw/p/404-1005-51386.php?Lang=zh-tw" target="_blank" rel="noopener">116 年會考日期公告</a></p></details>`;
  $('#prev-day').onclick=()=>{planDate=plus(planDate,-1);home();$('#prev-day').focus();};
  $('#next-day').onclick=()=>{planDate=plus(planDate,1);home();$('#next-day').focus();};
  $('#today').onclick=()=>{planDate=day();home();$('#today').focus();};
@@ -167,14 +166,7 @@ function home(){
 }
 function render(){
  const {page,topic,detail}=currentRoute();
- $('#location').textContent=nav[page];
- $('#topdate').textContent=dateLabel.format(new Date());
- const navItem=k=>'<a class="nav-link" href="#'+k+'" '+(page===k?'aria-current="page"':'')+'>'+icon(k)+nav[k]+'</a>';
- $('#nav').innerHTML=Object.keys(nav).map(k=>(k==='math'?'<span class="nav-label">互動教室</span>':k==='quiz'?'<span class="nav-label">練習與紀錄</span>':'') +navItem(k)).join('');
- const quick=['home','study','quiz','review'];
- const mobileLabels={home:'首頁',study:'講義',quiz:'測驗',review:'錯題'};
- const quickLinks=quick.map(k=>'<a class="nav-link" href="#'+k+'" '+(page===k?'aria-current="page"':'')+'>'+icon(k)+mobileLabels[k]+'</a>');
- $('#mobile-nav').innerHTML=quickLinks.join('')+'<details><summary class="'+(quick.includes(page)?'':'contains-current')+'">'+icon('more')+'更多</summary><div class="mobile-menu">'+Object.keys(nav).filter(k=>!quick.includes(k)).map(navItem).join('')+'</div></details>';
+ renderNavigation(page,topic);
  clearInterval(paperClock);
  if(page==='home')home();
  if(page==='study')studyRoom(topic,detail);

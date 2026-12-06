@@ -1,4 +1,4 @@
-(()=>{
+const schoolQuestionMaterial = (()=>{
 'use strict';
 const key='cap-school-exams-v1', logKey='cap-tcool-exams-v1';
 const letters=['A','B','C','D'];
@@ -16,9 +16,6 @@ render=function(){
  prior();
  const r=currentRoute();
  if(r.page==='school-exams'){const p=papers.find(x=>x.id===r.topic);if(p){if(lastPaper!==p.id){wrongOnly=false;lastPaper=p.id;}test(p);}else catalog();}
- else if(r.page==='quiz'&&!r.topic||r.page==='papers'&&!r.topic||r.page==='tcool'){
- main.insertAdjacentHTML('afterbegin','<section class="school-entry"><div><span class="atlas-eyebrow">全臺國中真題</span><h2>逐題線上作答</h2><p>保留原題圖表、原始選項與校方答案。</p></div>'+btn('進入真題測驗','school-exams','primary')+'</section>');
- }
 };
 const archives=[
  ['臺北市','臺北市立誠正國中','https://www.ccjh.tp.edu.tw/nss/p/546421'],
@@ -40,7 +37,7 @@ function catalog(){
  search.oninput=draw;city.onchange=draw;draw();
 }
 function crop(p,q,parts=q.parts,kind='原始試題'){
- return parts.map((a,i)=>'<figure class="school-question-image"><div class="school-crop" style="aspect-ratio:'+a.ratio+'"><img src="school-exams/'+esc(p.pages[a.page-1])+'" alt="'+kind+'第 '+q.number+' 題'+(parts.length>1?'（第 '+(i+1)+' 部分）':'')+'" style="width:'+(10000/a.w)+'%;left:'+(-100*a.x/a.w)+'%;top:'+(-100*a.y/a.h)+'%" draggable="false"></div></figure>').join('');
+ return parts.map((a,i)=>'<figure class="school-question-image"><div class="school-crop" style="aspect-ratio:'+a.ratio+'"><img loading="lazy" src="school-exams/'+esc(p.pages[a.page-1])+'" alt="'+kind+'第 '+q.number+' 題'+(parts.length>1?'（第 '+(i+1)+' 部分）':'')+'" style="width:'+(10000/a.w)+'%;left:'+(-100*a.x/a.w)+'%;top:'+(-100*a.y/a.h)+'%" draggable="false"></div></figure>').join('');
 }
 let wrongOnly=false,lastPaper=null;
 function recordResult(p,r){
@@ -58,7 +55,7 @@ function test(p){
  header(p.title,'原題逐題練習｜'+n+' 題')+
  (r.submitted?'<section class="school-entry"><div><span class="atlas-eyebrow">測驗結果</span><h2>'+Math.round(100*s.correct/n)+'% · '+s.correct+' / '+n+' 答對</h2><p>已作答 '+s.answered+' 題；未作答視為錯誤。</p></div><div class="row"><button class="btn" id="school-wrong" aria-pressed="'+wrongOnly+'">'+(wrongOnly?'顯示全部':'只看錯題')+'</button><button class="btn" id="school-restart">重新測驗</button></div></section>':'<div class="card school-progress"><div class="row spread"><strong>作答進度 '+s.answered+' / '+n+'</strong><span>第 '+q.number+' 題</span></div><progress max="'+n+'" value="'+s.answered+'"></progress></div>')+
  '<div class="school-test-layout"><section class="card school-test-card"><div class="row spread"><h2>第 '+q.number+' 題</h2><span class="pill">'+(r.submitted?(selected===q.answer?'正確':'待訂正'):'單選題')+'</span></div>'+(q.context?.length?'<div class="school-context"><span class="pill">共用圖表／閱讀材料</span>'+crop(p,q,q.context,'共用資料')+'</div>':'')+crop(p,q)+
- '<details class="block"><summary>顯示原始題本此頁</summary><img class="school-full-page" src="school-exams/'+esc(p.pages[q.parts[0].page-1])+'" alt="原始題本第 '+q.parts[0].page+' 頁">'+(q.parts.length>1&&q.parts[1].page!==q.parts[0].page?'<img class="school-full-page" src="school-exams/'+esc(p.pages[q.parts[1].page-1])+'" alt="原始題本續頁">':'')+'</details>'+
+ '<details class="block"><summary>顯示原始題本此頁</summary><img class="school-full-page" loading="lazy" src="school-exams/'+esc(p.pages[q.parts[0].page-1])+'" alt="原始題本第 '+q.parts[0].page+' 頁">'+(q.parts.length>1&&q.parts[1].page!==q.parts[0].page?'<img class="school-full-page" loading="lazy" src="school-exams/'+esc(p.pages[q.parts[1].page-1])+'" alt="原始題本續頁">':'')+'</details>'+
  '<div class="school-choices" role="group" aria-label="選擇答案">'+letters.map(l=>'<button class="btn school-choice '+(r.submitted&&l===q.answer?'school-correct':r.submitted&&l===selected&&l!==q.answer?'school-incorrect':'')+'" data-school-choice="'+l+'" aria-pressed="'+(selected===l)+'" '+(r.submitted?'disabled':'')+'>'+l+'</button>').join('')+'</div>'+
  (r.submitted?'<p class="school-answer">你的答案：'+(selected||'未作答')+' · 校方答案：'+q.answer+'</p>':'')+
  '<div class="row spread block"><button class="btn" id="school-prev">上一題</button><button class="btn primary" id="school-next">下一題</button></div></section>'+
@@ -69,10 +66,12 @@ function test(p){
  $('#school-prev').disabled=pos<=0;$('#school-next').disabled=pos===active.length-1;
  $('#school-prev').onclick=()=>move(active[pos-1]);$('#school-next').onclick=()=>move(active[pos+1]);
  $$('[data-school-index]').forEach(b=>b.onclick=()=>move(Number(b.dataset.schoolIndex)));
- $$('[data-school-choice]').forEach(b=>b.onclick=()=>{if(r.submitted)return;r.answers[r.index]=b.dataset.schoolChoice;if(save(p,r))test(p);});
+ $$('[data-school-choice]').forEach(b=>b.onclick=()=>{if(r.submitted)return;r.answers[r.index]=b.dataset.schoolChoice;if(save(p,r)){test(p);$('[data-school-choice="'+b.dataset.schoolChoice+'"]')?.focus({preventScroll:true});}});
  if(r.submitted){
  $('#school-wrong').onclick=()=>{wrongOnly=!wrongOnly;test(p);};
  $('#school-restart').onclick=()=>{if(!confirm('重新開始此試卷？舊的成績仍保留在 ATLAS 練習歷程。'))return;wrongOnly=false;save(p,{answers:Array(n).fill(null),index:0,submitted:false,attemptId:null});test(p);};
  }else $('#school-submit').onclick=()=>{if(!confirm('確定交卷？'+(s.answered<n?'尚有 '+(n-s.answered)+' 題未作答。':'')))return;r.submitted=true;r.attemptId='school-'+p.id+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36));if(save(p,r)){recordResult(p,r);test(p);}};
 }
+return (paper,question) => (question.context?.length
+ ? '<div class="school-context">'+crop(paper,question,question.context,'共用資料')+'</div>' : '')+crop(paper,question);
 })();

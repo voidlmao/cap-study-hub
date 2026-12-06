@@ -35,9 +35,6 @@ render=function(){
  const page=currentRoute().page;
  if(page==='tcool')paperDirectory();
  if(page==='atlas')atlas();
- if(page==='home'){
-  main.insertAdjacentHTML('afterbegin','<section class="atlas-home-strip"><div><span class="atlas-eyebrow">CAP × ATLAS</span><h2>從真題開始，讓每次練習都有紀錄。</h2><p>官方會考、TCOOL 段考與個人複習工具</p></div><div class="row">'+btn('考古題資源','tcool','primary')+btn('個人學習中心','atlas')+'</div></section>');
- }
 };
 function paperDirectory(){
  main.innerHTML=header('TCOOL 考古題','以 TCOOL 收錄的官方原始來源為入口，選擇題本並核對答案。')+

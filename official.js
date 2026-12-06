@@ -1,6 +1,6 @@
 const officialSources={
- math:'https://chatgpt.com/library?file_id=libfile_8ababc6bb8f0819188a97bf81b060f3a&account_id=personal',
- description:'https://chatgpt.com/library?file_id=libfile_62ec330c7ad481918d6bda7a9ec1b973&account_id=personal'
+ math:'papers/111-math.pdf',
+ description:'https://cap.rcpet.edu.tw/exam/111/111exam.html'
 };
 questions.unshift(
  {id:'cap111-math13',topic:'chord',level:2,official:'111 年會考・數學第 13 題',source:officialSources.math,image:'math111-13',alt:'官方圖四。A、C、B 依序位於弦上，O 為圓心。',prompt:'如圖（四），AB 為圓 O 的一弦，且 C 點在 AB 上。若 AC＝6，BC＝2，AB 的弦心距為 3，則 OC 的長度為何？',choices:['3','4','$\\sqrt{11}$','$\\sqrt{13}$'],answer:3,category:2,hints:['從圓心 O 向弦 AB 作垂線，垂足設為 M。','AB＝8，M 是 AB 的中點。先算 MC，再用直角三角形 OMC。'],explain:'垂線平分弦，$AM=\\frac{6+2}{2}=4$。因此 $MC=AC-AM=6-4=2$。已知 $OM=3$，由畢氏定理，$OC=\\sqrt{3^2+2^2}=\\sqrt{13}$。'},

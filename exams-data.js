@@ -14,26 +14,6 @@ const paperKeys = {
     "english": "BABCCDCACACADDAADBDCDDBDDCDCAABDCAABBCBBBBC"
   }
 };
-const paperLibraryIds = {
-  "114": {
-    "math": "libfile_3029a97c192c8191b2d488df41f16fef",
-    "nature": "libfile_af210c00bd9881918244ebcbba4d62a1",
-    "society": "libfile_1315bf38ff548191a7dcb2bbbf32b030",
-    "chinese": "libfile_fbf9a8c061c081918fb7e8b503dd67ca",
-    "english": "libfile_0b79bd7736d88191a6cb2447c93288f4",
-    "Description": "libfile_51674d649cf88191992801f6d4db246d",
-    "Answer": "libfile_69083c12dddc8191ab3e141226950e4c"
-  },
-  "115": {
-    "math": "libfile_cfb0841965908191bfdc55f51f01a8fc",
-    "nature": "libfile_c37c58f6fa98819192ea6f814df4130a",
-    "society": "libfile_ab4797805988819185d90377fe1819af",
-    "chinese": "libfile_96dd857a37a88191808165d2d086734a",
-    "english": "libfile_7c5a670561448191ac1ad626dd452634",
-    "Description": "libfile_59898d92ce748191af9b45e43746a1a0",
-    "Answer": "libfile_cd414e67e3148191af819add8781bd5f"
-  }
-};
 const paperPages115 = {
   "math": [
     2,

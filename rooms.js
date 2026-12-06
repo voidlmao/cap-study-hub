@@ -92,11 +92,15 @@ function resumeQuiz(route){
  showQuestion();
  return true;
 }
-function questionMaterial(q){
- const pdf=questionPdf(q);
+function questionSource(q){
+ if(q.examYear)return 'https://cap.rcpet.edu.tw/exam/'+q.examYear+'/'+q.examYear+'exam.html';
+ return q.source&&!q.source.startsWith('https://chatgpt.com/')?q.source:'';
+}
+function questionMaterial(q,{includePdf=true}={}){
+ const pdf=includePdf?questionPdf(q):'';
  const pdfLink=pdf?'<a class="micro" href="'+pdf+'" target="_blank" rel="noopener">開啟原始題本 PDF 第 '+pdf.split('#page=')[1]+' 頁</a>':'';
  if(q.image)return '<a class="image-link" href="questions/'+q.image+'.png" target="_blank" rel="noopener"><img class="quiz-image" loading="lazy" src="questions/'+q.image+'.png" alt="'+q.alt+'"><span class="micro">開啟原圖</span></a>'+pdfLink;
- if(!q.paperView)return '';
+ if(!q.paperView)return pdfLink;
  const {paper,number,page,y,context}=q.paperView;
  const pages=Array.from({length:page-context+1},(_,i)=>{
   const n=context+i,url='exam-pages/'+paper+'-'+n+'.webp';
@@ -331,16 +335,17 @@ function showQuestion(){
  main.innerHTML='<div class="question quiz-head"><div class="row spread"><div><span class="muted micro">'+modeLabel+'</span><h1>第 '+questionNumber+' / '+quiz.count+' 題</h1></div>'+
  (canRotate&&bankSize>1?'<button class="btn" id="new-round">換一批題</button>':'')+'</div><progress class="quiz-progress" max="'+quiz.count+'" value="'+quiz.done.length+'" aria-label="已完成題數"></progress>'+
  (rotationNote?'<p class="muted micro">'+rotationNote+'</p>':'')+'</div>'+
- '<section class="card question quiz-card"><div class="row spread"><span class="pill">'+(q.official||'自編題')+'</span><span class="muted micro">'+topics[q.topic][1]+(q.levelUnrated?'':' · '+difficultyNames[q.level])+'</span></div>'+
+ '<section class="card question quiz-card"><div class="row spread"><span class="pill">'+(q.official||'自編題')+'</span><span class="muted micro">'+topics[q.topic][1]+(q.levelUnrated?'':' · '+difficultyNames[q.level])+'</span>'+BankStudy.bookmarkButton(q.id,BankStudy.read().bookmarks.includes(q.id))+'</div>'+
  (mode==='mock'?'<div class="row spread block"><strong id="clock" aria-live="off" aria-label="剩餘時間"></strong><button class="btn" id="early-finish">提早交卷</button></div><p class="muted micro">同一分頁可繼續作答，離開頁面時仍會計時。</p>':'')+
  '<h2 class="block" id="quiz-prompt" tabindex="-1">'+rich(q.prompt)+'</h2>'+
  questionMaterial(q)+
  '<div class="block quiz-choices" role="group" aria-label="選擇答案">'+q.choices.map((_,i)=>'<button class="btn choice'+(finished&&i===q.answer?' choice-correct':'')+'" data-choice="'+i+'" aria-pressed="'+(item.selected===i)+'" '+(finished||item.attempted.has(i)?'disabled':'')+'>'+optionDisplay(q,i)+'</button>').join('')+'</div>'+
  (item.error&&!finished?'<div class="feedback" id="quiz-feedback" tabindex="-1"><b class="incorrect">'+(item.hint?'再試一次 · 提示 '+item.hint:'尚未答對，可以再試一次。')+'</b>'+(item.hint?'<p>'+rich(q.hints[item.hint-1])+'</p>':'')+'</div>':'')+
- (finished?'<div class="feedback"><b class="'+(item.solved?'success':'incorrect')+'">'+(item.solved?'答對了':'本題需要複習')+' · 正解 '+letter(q.answer)+'</b><p>'+rich(q.explain||'答案依官方選擇題答案表。這題目前可核對答案。')+'</p>'+(q.source?'<p><a href="'+q.source+'" target="_blank" rel="noopener">查看題目來源</a></p>':'')+'</div>':'')+
+ (finished?'<div class="feedback"><b class="'+(item.solved?'success':'incorrect')+'">'+(item.solved?'答對了':'本題需要複習')+' · 正解 '+letter(q.answer)+'</b><p>'+rich(q.explain||'答案依官方選擇題答案表。這題目前可核對答案。')+'</p>'+(questionSource(q)?'<p><a href="'+questionSource(q)+'" target="_blank" rel="noopener">查看題目來源</a></p>':'')+'</div>':'')+
  '<div class="row quiz-help">'+(item.error&&!finished?'<button class="btn" id="reveal">'+(q.explain?'看完整解析':'看官方答案')+'</button>':'')+(item.hint<q.hints.length&&item.error&&!finished?'<button class="btn" id="hint">下一個提示</button>':'')+'</div>'+
  '<div class="quiz-action">'+(finished?'<button class="btn primary" id="next-question">'+(quiz.done.length>=quiz.count?'看結果':'下一題')+'</button>':'<button class="btn primary" id="submit" '+(item.selected===null?'disabled':'')+'>'+(mode==='mock'?'確認並下一題':'提交答案')+'</button>')+'</div></section>'+
  '<div class="row question quiz-links">'+btn(mode==='official'?'真題篩選':mode==='due'?'回錯題清單':mode==='term'?'回段考教學與練習':'測驗選單',mode==='official'?'quiz/official-bank':mode==='due'?'review':mode==='term'?'quiz/term':'quiz')+(mode==='term'&&termLessons[quiz.topic]?btn('回本課教學','quiz/term-learn-'+quiz.topic):mode!=='mock'&&Object.hasOwn(lessons,q.topic)?btn('查主題講義','study/'+q.topic+'/quiz-'+quiz.route):'')+'</div>';
+ BankStudy.bindBookmarks();
  const newRound=$('#new-round');
  if(newRound)newRound.onclick=()=>startQuiz(quiz.mode,quiz.topic);
  $$('[data-choice]').forEach(e=>e.onclick=()=>{
@@ -386,7 +391,7 @@ function quizSummary(expired=false){
  const score=mode==='mock'?'答對 '+correct+' / '+quiz.count+' 題 · 已作答 '+done.length+' 題 · 未作答 '+(quiz.count-done.length)+' 題':'首次答對 '+correct+' / '+done.length+' 題';
  main.innerHTML=header('測驗結果',(expired?'時間到 · ':'')+score)+
  '<section class="card question"><h2>逐題解析</h2>'+
- (done.length?done.map(({q,firstCorrect,selected,attempted},i)=>'<details class="review-item"><summary>第 '+(i+1)+' 題 · '+topics[q.topic][1]+' · '+(firstCorrect?'首次答對':'需要檢討')+'</summary><p>'+rich(q.prompt)+'</p>'+questionMaterial(q)+'<p>作答 '+(attempted.size?[...attempted].map(letter).join('、'):letter(selected??-1)??'未作答')+'。正解 '+letter(q.answer)+(q.originalOptions?'':' · '+rich(q.choices[q.answer]))+'</p><p>'+rich(q.explain||'答案依官方選擇題答案表。這題目前可核對答案。')+'</p>'+(q.source?'<p><a href="'+q.source+'" target="_blank" rel="noopener">'+q.official+' · 來源</a></p>':'')+'</details>').join(''):'<p>這次沒有提交答案。</p>')+
+ (done.length?done.map(({q,firstCorrect,selected,attempted},i)=>'<details class="review-item"><summary>第 '+(i+1)+' 題 · '+topics[q.topic][1]+' · '+(firstCorrect?'首次答對':'需要檢討')+'</summary><p>'+rich(q.prompt)+'</p>'+questionMaterial(q)+'<p>作答 '+(attempted.size?[...attempted].map(letter).join('、'):letter(selected??-1)??'未作答')+'。正解 '+letter(q.answer)+(q.originalOptions?'':' · '+rich(q.choices[q.answer]))+'</p><p>'+rich(q.explain||'答案依官方選擇題答案表。這題目前可核對答案。')+'</p>'+(questionSource(q)?'<p><a href="'+questionSource(q)+'" target="_blank" rel="noopener">'+q.official+' · 來源</a></p>':'')+'</details>').join(''):'<p>這次沒有提交答案。</p>')+
  '<div class="row block">'+(misses.length?'<button class="btn primary" id="term-retry">重練這輪錯題 · '+misses.length+' 題</button>':'')+btn('複習錯題','review',misses.length?'':'primary')+
  ((rotatingRound()&&(quiz.bankSize??quiz.pool.length)>1)||mode==='mock'?'<button class="btn" id="repeat">開始下一輪</button>':'')+
  btn(mode==='official'?'真題篩選':mode==='term'?'換段考範圍':'測驗選單',mode==='official'?'quiz/official-bank':mode==='term'?'quiz/term':'quiz')+'</div></section>';
@@ -406,7 +411,7 @@ function reviewRoom(){
  const active=readSession('review-filter','all');
  const visible=list.filter(([,r])=>active==='all'||active===status(r));
  const byCat=categories.map(c=>[c,list.filter(([,r])=>r.category===c&&r.stage<5).length]);
- main.innerHTML=header('錯題複習','依到期日重練，看看哪些觀念還需要加強。')+
+ main.innerHTML=header('錯題筆記','依到期日重練，看看哪些觀念還需要加強。')+BankStudy.reviewLinks('legacy')+
  '<section class="card review-due row spread"><div><h2>'+(due?'今天有 '+due+' 題可以複習':'今天沒有到期題')+'</h2><p class="muted">答錯的題目會自動排入間隔複習。</p></div>'+(due?btn('開始複習 · '+due+' 題','quiz/due','primary'):btn('開始測驗','quiz'))+'</section>'+
  '<div class="grid review-layout block"><section class="card"><h2>錯題清單</h2>'+
  '<div class="row review-filters" role="group" aria-label="篩選錯題">'+filters.map(([id,label,count])=>'<button class="chip" data-review-filter="'+id+'" aria-pressed="'+(id===active)+'">'+label+' '+count+'</button>').join('')+'</div>'+
@@ -425,7 +430,7 @@ function settingsRoom(){
  '<div class="grid"><section class="card"><h2>備份學習紀錄</h2><p class="muted">更換裝置時，先匯出 JSON 檔，再到新裝置匯入。各裝置的紀錄各自儲存。</p><div class="row block"><button id="export" class="btn primary">匯出紀錄</button></div><label class="select block" for="import-file">選擇備份檔<input type="file" id="import-file" accept=".json,application/json"></label><button class="btn block" id="import" disabled>匯入紀錄</button><p id="file-feedback" class="muted micro" aria-live="polite"></p></section><aside class="card"><h2>外觀</h2><div class="row block">'+[['auto','跟隨系統'],['light','淺色'],['dark','深色']].map(([id,n])=>'<button class="chip" data-theme-choice="'+id+'" aria-pressed="'+(id===state.theme)+'">'+n+'</button>').join('')+'</div></aside></div>';
  $$('[data-theme-choice]').forEach(e=>e.onclick=()=>{state.theme=e.dataset.themeChoice;save();theme();settingsRoom();$('[data-theme-choice="'+state.theme+'"]').focus();});
  $('#export').onclick=()=>{
-  const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
+  const url=URL.createObjectURL(new Blob([JSON.stringify({...state,questionBank:{...BankStudy.read(),round:null,examRound:null}},null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download='CAP-Study-Hub-'+day()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);
  };
  const file=$('#import-file'),importButton=$('#import');
@@ -435,10 +440,11 @@ function settingsRoom(){
   if(!active)return;
   try{
    if(active.size>20_000_000)throw new Error('備份檔超過 20 MB');
-   const incoming=clean(JSON.parse(await active.text()));
+   const parsed=JSON.parse(await active.text());
+   const incoming=clean(parsed);
    if(!file.isConnected)return;
    if(!confirm('匯入將取代這個瀏覽器目前的學習紀錄。確定匯入？'))return;
-   state=incoming;save();theme();settingsRoom();$('#file-feedback').textContent='已匯入 '+state.attempts.length+' 筆作答紀錄。';
+   state=incoming;save();if(parsed.questionBank)BankStudy.write(BankStudy.validate(parsed.questionBank));theme();settingsRoom();$('#file-feedback').textContent='已匯入 '+state.attempts.length+' 筆作答紀錄。';
   }catch(e){if(file.isConnected)$('#file-feedback').textContent=e instanceof SyntaxError?'檔案無法讀取，請選擇有效的 JSON 備份。':e.message;}
  };
 }
