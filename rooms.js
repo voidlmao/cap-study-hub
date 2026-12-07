@@ -344,7 +344,7 @@ function showQuestion(){
  (finished?'<div class="feedback"><b class="'+(item.solved?'success':'incorrect')+'">'+(item.solved?'答對了':'本題需要複習')+' · 正解 '+letter(q.answer)+'</b><p>'+rich(q.explain||'答案依官方選擇題答案表。這題目前可核對答案。')+'</p>'+(questionSource(q)?'<p><a href="'+questionSource(q)+'" target="_blank" rel="noopener">查看題目來源</a></p>':'')+'</div>':'')+
  '<div class="row quiz-help">'+(item.error&&!finished?'<button class="btn" id="reveal">'+(q.explain?'看完整解析':'看官方答案')+'</button>':'')+(item.hint<q.hints.length&&item.error&&!finished?'<button class="btn" id="hint">下一個提示</button>':'')+'</div>'+
  '<div class="quiz-action">'+(finished?'<button class="btn primary" id="next-question">'+(quiz.done.length>=quiz.count?'看結果':'下一題')+'</button>':'<button class="btn primary" id="submit" '+(item.selected===null?'disabled':'')+'>'+(mode==='mock'?'確認並下一題':'提交答案')+'</button>')+'</div></section>'+
- '<div class="row question quiz-links">'+btn(mode==='official'?'真題篩選':mode==='due'?'回錯題清單':mode==='term'?'回段考教學與練習':'測驗選單',mode==='official'?'quiz/official-bank':mode==='due'?'review':mode==='term'?'quiz/term':'quiz')+(mode==='term'&&termLessons[quiz.topic]?btn('回本課教學','quiz/term-learn-'+quiz.topic):mode!=='mock'&&Object.hasOwn(lessons,q.topic)?btn('查主題講義','study/'+q.topic+'/quiz-'+quiz.route):'')+'</div>';
+ '<div class="row question quiz-links">'+btn(mode==='official'?'真題篩選':mode==='due'?'回錯題清單':mode==='term'?'回段考教學與練習':'測驗選單',mode==='official'?'quiz/official-bank':mode==='due'?'review/unit':mode==='term'?'quiz/term':'quiz')+(mode==='term'&&termLessons[quiz.topic]?btn('回本課教學','quiz/term-learn-'+quiz.topic):mode!=='mock'&&Object.hasOwn(lessons,q.topic)?btn('查主題講義','study/'+q.topic+'/quiz-'+quiz.route):'')+'</div>';
  BankStudy.bindBookmarks();
  const newRound=$('#new-round');
  if(newRound)newRound.onclick=()=>startQuiz(quiz.mode,quiz.topic);
@@ -404,6 +404,12 @@ function quizSummary(expired=false){
 }
 function reviewRoom(){
  const list=Object.entries(state.reviews).sort((a,b)=>a[1].stage===5&&b[1].stage!==5?1:b[1].stage===5&&a[1].stage!==5?-1:a[1].due.localeCompare(b[1].due));
+ if(!list.length){
+  main.innerHTML='<div class="student-column">'+backLink('返回複習','review')+
+   header('單元錯題','還沒有單元錯題。')+BankStudy.reviewLinks('legacy')+quickPracticeButton('開始練習')+'</div>';
+  bindQuickPractice();
+  return;
+ }
  const today=day();
  const status=r=>r.stage===5?'mastered':r.due<=today?'due':'upcoming';
  const due=list.filter(([,r])=>status(r)==='due').length;
@@ -411,12 +417,12 @@ function reviewRoom(){
  const active=readSession('review-filter','all');
  const visible=list.filter(([,r])=>active==='all'||active===status(r));
  const byCat=categories.map(c=>[c,list.filter(([,r])=>r.category===c&&r.stage<5).length]);
- main.innerHTML=header('錯題筆記','依到期日重練，看看哪些觀念還需要加強。')+BankStudy.reviewLinks('legacy')+
+ main.innerHTML=backLink('返回複習','review')+header('單元錯題','依到期日重練，看看哪些觀念還需要加強。')+BankStudy.reviewLinks('legacy')+
  '<section class="card review-due row spread"><div><h2>'+(due?'今天有 '+due+' 題可以複習':'今天沒有到期題')+'</h2><p class="muted">答錯的題目會自動排入間隔複習。</p></div>'+(due?btn('開始複習 · '+due+' 題','quiz/due','primary'):btn('開始測驗','quiz'))+'</section>'+
  '<div class="grid review-layout block"><section class="card"><h2>錯題清單</h2>'+
  '<div class="row review-filters" role="group" aria-label="篩選錯題">'+filters.map(([id,label,count])=>'<button class="chip" data-review-filter="'+id+'" aria-pressed="'+(id===active)+'">'+label+' '+count+'</button>').join('')+'</div>'+
  (visible.length?visible.map(([id,r],i)=>{const q=qById.get(id);const s=status(r);return '<article class="review-item"><div class="row spread"><h3>'+topics[q.topic][1]+'</h3><span class="pill review-badge '+s+'">'+(s==='mastered'?'已熟練':s==='due'?'已到期':r.due)+'</span></div><p class="muted micro">'+(q.official||'自編題')+' · '+(s==='mastered'?'完成 5 次複習':'第 '+intervals[r.stage]+' 天複習')+'</p><details class="block"><summary>查看題目與近期作答</summary><p>'+rich(q.prompt)+'</p>'+questionMaterial(q)+'<p class="muted micro">'+state.attempts.filter(a=>a.id===id).slice(-6).map(a=>a.date+' '+letter(a.choice)+(a.correct?' 正確':' 錯誤')).join(' · ')+'</p></details><div class="row review-item-actions block"><label class="select" for="category-'+i+'">錯誤類型<select id="category-'+i+'" data-review="'+id+'">'+categories.map(c=>'<option '+(c===r.category?'selected':'')+'>'+c+'</option>').join('')+'</select></label>'+(Object.hasOwn(lessons,q.topic)?btn('主題講義','study/'+q.topic)+btn('同觀念練習','quiz/'+q.topic):btn('同科真題','quiz/official-all-'+q.examSubject+'-12'))+'</div></article>';}).join(''):'<p class="review-empty muted">'+(list.length?'這個篩選目前沒有題目。':'答錯的題目會出現在這裡。')+'</p>')+
- '</section><aside class="card"><h2>待加強的錯誤類型</h2><table class="data-table"><tbody>'+byCat.map(([c,n])=>'<tr><th scope="row">'+c+'</th><td>'+n+' 題</td></tr>').join('')+'</tbody></table><p class="muted micro block">完成到期題後，後續複習會換同觀念變化題。每次首次答對才往下一個間隔前進。</p></aside></div>';
+ '</section><details class="card resource-disclosure"><summary>待加強的錯誤類型</summary><table class="data-table"><tbody>'+byCat.map(([c,n])=>'<tr><th scope="row">'+c+'</th><td>'+n+' 題</td></tr>').join('')+'</tbody></table><p class="muted micro block">完成到期題後，後續複習會換同觀念變化題。每次首次答對才往下一個間隔前進。</p></details></div>';
  $$('[data-review-filter]').forEach(e=>e.onclick=()=>{
   const filter=e.dataset.reviewFilter;
   writeSession('review-filter',filter);
@@ -426,7 +432,7 @@ function reviewRoom(){
  $$('[data-review]').forEach(e=>e.onchange=()=>{state.reviews[e.dataset.review].category=e.value;save();reviewRoom();document.getElementById(e.id).focus({preventScroll:true});});
 }
 function settingsRoom(){
- main.innerHTML=header('紀錄與設定','學習進度、錯題與外觀設定保存在目前的瀏覽器。')+
+ main.innerHTML=header('設定','學習紀錄儲存在此瀏覽器。')+
  '<div class="grid"><section class="card"><h2>備份學習紀錄</h2><p class="muted">更換裝置時，先匯出 JSON 檔，再到新裝置匯入。各裝置的紀錄各自儲存。</p><div class="row block"><button id="export" class="btn primary">匯出紀錄</button></div><label class="select block" for="import-file">選擇備份檔<input type="file" id="import-file" accept=".json,application/json"></label><button class="btn block" id="import" disabled>匯入紀錄</button><p id="file-feedback" class="muted micro" aria-live="polite"></p></section><aside class="card"><h2>外觀</h2><div class="row block">'+[['auto','跟隨系統'],['light','淺色'],['dark','深色']].map(([id,n])=>'<button class="chip" data-theme-choice="'+id+'" aria-pressed="'+(id===state.theme)+'">'+n+'</button>').join('')+'</div></aside></div>';
  $$('[data-theme-choice]').forEach(e=>e.onclick=()=>{state.theme=e.dataset.themeChoice;save();theme();settingsRoom();$('[data-theme-choice="'+state.theme+'"]').focus();});
  $('#export').onclick=()=>{
@@ -450,7 +456,14 @@ function settingsRoom(){
 }
 $('#brand-icon').innerHTML=icon('book');
 theme();
-window.addEventListener('hashchange',()=>{clearInterval(quizClock);render();main.focus({preventScroll:true});window.scrollTo(0,0);});
+window.addEventListener('hashchange',()=>{
+ clearInterval(quizClock);
+ viewedRoute=location.hash;
+ render();
+ focusHeading();
+ window.scrollTo(0,0);
+ restoreListScroll();
+});
 render();
 if(localIssue)note('目前無法讀取本機紀錄。你可以在設定匯入備份。');
 let displayedDay=day(),displayedPhase=examSwitch();

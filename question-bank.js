@@ -181,6 +181,24 @@ const BankStudy = (() => {
   return Object.values(read().reviews).filter(r => r.stage < intervals.length && r.due <= day()).length;
  }
 
+ function dueRows(rows, reviews) {
+  const today = day();
+  return rows.filter(row=>{
+   const review = reviews[row.id];
+   return review && review.stage < intervals.length && review.due <= today;
+  }).sort((a,b)=>reviews[a.id].due.localeCompare(reviews[b.id].due));
+ }
+
+ async function startDueReview(button) {
+  button.disabled = true;
+  const {rows} = await catalog();
+  if (!button.isConnected) return;
+  button.disabled = false;
+  const ids = dueRows(rows,read().reviews).slice(0,30).map(row=>row.id);
+  if (ids.length) startRound(ids,'review');
+  else note('目前沒有可開始的到期錯題。');
+ }
+
  function updateReview(data, row, correct, reviewing) {
   const previous = data.reviews[row.id];
   if (!correct) {
@@ -202,16 +220,78 @@ const BankStudy = (() => {
   if (!ids.length) return;
   const data = read();
   const isExam = mode==='exam';
+  const existing = draft();
+  if (!isExam && existing && !existing.done && !options.replace) {
+   const dialog = document.createElement('dialog');
+   dialog.setAttribute('aria-labelledby','round-replace-title');
+   dialog.innerHTML = '<h2 id="round-replace-title">開始新練習？</h2><p>目前的練習進度會被取代，已作答紀錄會保留。</p>'+
+    '<form method="dialog" class="row block"><button class="btn" value="resume" autofocus>繼續原本的練習</button>'+
+    '<button class="btn primary" value="replace">開始新練習</button></form>';
+   main.append(dialog);
+   dialog.onclose = () => {
+    dialog.remove();
+    if (dialog.returnValue==='replace') startRound(ids,mode,{...options,replace:true});
+    if (dialog.returnValue==='resume') location.hash='bank/run';
+   };
+   dialog.showModal();
+   return;
+  }
   data[isExam?'examRound':'round'] = {
    token:globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
    ids:[...new Set(ids)], mode, index:0, choices:{}, results:{}, flags:[],
    deadline:options.minutes ? Date.now()+options.minutes*60_000 : 0,
-   done:false, endedBy:''
+   done:false, endedBy:'', lastActive:Date.now(), origin:options.origin==='review'?'review':'practice'
   };
   write(data);
   const route = isExam?'bank/test':'bank/run';
   if (location.hash === '#'+route) renderRound();
   else location.hash = route;
+ }
+
+ function draft(isExam = false) {
+  return readRound(read(),isExam);
+ }
+
+ function hasDraft() {
+  return [draft(),draft(true)].some(round=>round && !round.done);
+ }
+
+ async function resumeDrafts() {
+  const drafts = [draft(),draft(true)].filter(round=>round && !round.done);
+  if (!drafts.length) return [];
+  let rows = new Map(builtInRows().map(row=>[row.id,row]));
+  if (drafts.some(round=>round.ids.some(id=>!rows.has(id)))) rows=new Map((await catalog()).rows.map(row=>[row.id,row]));
+  return drafts.flatMap(round=>{
+   if (round.mode==='exam' && round.deadline<=Date.now() || round.ids.some(id=>!rows.has(id))) return [];
+   const row = rows.get(round.ids[round.index]), exam = round.mode==='exam';
+   return [{route:exam?'bank/test':'bank/run',label:exam?'繼續作答':'繼續練習',title:displaySubject(row.subject),
+    position:'第 '+(round.index+1)+' 題，共 '+round.ids.length+' 題',at:round.lastActive||0}];
+  });
+ }
+
+ function quickRows(group = 'math') {
+  const subject = subjectByGroup[group];
+  if (!subject) return [];
+  return builtInRows().filter(row=>{
+   if (row.examType!=='official'||row.subject!==subject) return false;
+   const question = qById.get(row.id);
+   if (!question?.explain || question.passage || question.paperView && question.paperView.page!==question.paperView.context) return false;
+   const answer = question.answer;
+   if (!Number.isInteger(answer)||answer<0||answer>=question.choices.length) return false;
+   const key = paperKeys[question.examYear]?.[question.examSubject];
+   return !key || key[Number(row.number)-1]===letter(answer);
+  });
+ }
+
+ function quickCount(group) {
+  return Math.min(3,quickRows(group).length);
+ }
+
+ function startQuickPractice(group = 'math', previous = [], origin = 'practice') {
+  const pool = quickRows(group);
+  const ids = [...pool.filter(row=>!previous.includes(row.id)),...pool.filter(row=>previous.includes(row.id))]
+   .slice(0,3).map(row=>row.id);
+  if (ids.length) startRound(ids,'practice',{origin});
  }
 
  function shuffle(rows) {
@@ -234,7 +314,7 @@ const BankStudy = (() => {
 
  function metadata(row) {
   return [
-   examLabels[row.examType] || row.examType, row.subject, row.year && (row.examType === 'official' ? row.year+' 年' : row.year+' 學年度'),
+   examLabels[row.examType] || row.examType, displaySubject(row.subject), row.year && (row.examType === 'official' ? row.year+' 年' : row.year+' 學年度'),
    row.grade && row.grade+' 年級', row.volume ? '第 '+row.volume+' 冊' : row.reviewScope==='第 1～4 冊' ? '第 1～4 冊複習' : '', row.school, row.number && '第 '+row.number+' 題'
   ].filter(Boolean).map(escape).join(' · ');
  }
@@ -260,14 +340,17 @@ const BankStudy = (() => {
   loading('題庫');
   const {rows,incomplete} = await catalog();
   if (location.hash !== route) return;
-  const draft = readRound(read());
-  main.innerHTML = header('題庫','選擇科目或範圍，開始逐題練習。')+sourceNotice(incomplete)+
-   (draft && !draft.done ? '<p class="bank-resume">'+btn('繼續上次練習','bank/run')+'</p>' : '')+
-   '<form class="bank-filter" id="bank-filter" aria-label="題庫篩選"><label class="select bank-search">搜尋題目、主題、學校 <input id="bank-search" name="query" type="search" placeholder="例如：圓周角、閱讀、115 年"></label>'+
-   '<div class="bank-filter-grid"><label class="select">科目<select name="subject">'+optionList(subjectNames.map(name=>[name,name]),'全部科目')+'</select></label>'+
+  const focusWasOnLoading = main.contains(document.activeElement);
+  const current = draft();
+  main.innerHTML = backLink('返回練習','practice')+header('題庫','共 '+rows.length+' 題')+
+   (incomplete?'<div class="row bank-notice" role="status">部分題庫載入失敗。<button class="btn" id="bank-retry-list">重試</button></div>':'')+
+   (current && !current.done ? '<p class="bank-resume">'+btn('繼續練習','bank/run')+'</p>' : '')+
+   '<form class="bank-filter" id="bank-filter" aria-label="題庫篩選"><div class="bank-simple">'+
+   '<label class="select">科目<select name="subject">'+optionList(studySubjects.map(([label,value])=>[value,label]),'全部科目')+'</select></label>'+
+   '<label class="select bank-search">搜尋題目或主題<input id="bank-search" name="query" type="search" placeholder="例如：圓周角、115 年"></label></div>'+
+   '<details class="bank-advanced"><summary>更多篩選</summary><div class="bank-filter-grid">'+
    '<label class="select">冊別<select name="volume">'+optionList([['1-4','第一至第四冊'],...Array.from({length:6},(_,i)=>[i+1,'第 '+(i+1)+' 冊'])],'全部冊別')+'</select></label>'+
-   '<label class="select">題目來源<select name="examType">'+optionList(Object.entries(examLabels),'全部來源')+'</select></label></div>'+
-   '<details class="bank-advanced"><summary>進階篩選</summary><div class="bank-filter-grid">'+
+   '<label class="select">題目來源<select name="examType">'+optionList(Object.entries(examLabels),'全部來源')+'</select></label>'+
    '<label class="select">年級<select name="grade">'+optionList([7,8,9].map(n=>[n,n+' 年級']),'全部年級')+'</select></label>'+
    '<label class="select">學期<select name="semester">'+optionList([['1','上學期'],['2','下學期']],'全部學期')+'</select></label>'+
    '<label class="select">年度<select name="year">'+optionList(uniqueOptions(rows,'year'),'全部年度')+'</select></label>'+
@@ -275,23 +358,31 @@ const BankStudy = (() => {
    '<label class="select">主題<select name="topic"></select></label>'+
    '<label class="select">學校<select name="school">'+optionList(uniqueOptions(rows,'school'),'全部學校')+'</select></label>'+
    '<label class="bank-check"><input type="checkbox" name="bookmarked">只顯示已收藏</label>'+
-   '</div></details><div class="row bank-filter-actions"><button class="btn primary" type="submit">套用篩選</button><button class="btn" type="reset">清除篩選</button></div></form>'+
-   '<section class="bank-results" aria-labelledby="bank-results-heading"><div class="row spread bank-results-head"><div><h2 id="bank-results-heading" tabindex="-1">搜尋結果</h2><p class="muted micro" id="bank-count" role="status"></p></div>'+
-   '<div class="row"><label class="select bank-limit">題數<select id="bank-limit" aria-label="練習題數"><option>5</option><option selected>10</option><option>20</option><option>30</option></select></label>'+
-   '<button class="btn" id="bank-in-order">依序練習</button><button class="btn primary" id="bank-random">隨機練習</button></div></div><div id="bank-list"></div><div id="bank-pager"></div></section>';
+   '</div><div class="row bank-filter-actions"><button class="btn" type="submit">套用篩選</button></div></details>'+
+   '<div class="row bank-filter-actions" id="bank-reset" hidden><button class="btn" type="reset">清除篩選</button></div></form>'+
+   '<section class="bank-results" aria-labelledby="bank-results-heading"><div class="row spread bank-results-head"><div><h2 id="bank-results-heading" tabindex="-1">題目</h2><p class="muted micro" id="bank-count" role="status"></p></div>'+
+   '<button class="btn primary" id="bank-start-five"></button></div>'+
+   '<details class="bank-advanced bank-settings" id="bank-settings"><summary>練習設定</summary><div class="row">'+
+   '<label class="select bank-limit">題數<select id="bank-limit" aria-label="練習題數"><option selected>5</option><option>10</option><option>20</option><option>30</option></select></label>'+
+   '<button class="btn" id="bank-in-order">依序練習</button><button class="btn" id="bank-random">隨機練習</button></div></details>'+
+   '<div id="bank-list"></div><div id="bank-pager"></div></section>';
+  const retry = $('#bank-retry-list');
+  if (retry) retry.onclick = ()=>{bankRoom(topic,detail);focusHeading();};
+  if (focusWasOnLoading) focusHeading();
 
   const form = $('#bank-filter'), controls = form.elements, search = $('#bank-search');
-  const preference = topic === 'subject' || topic === 'saved' ? {} : readSession('question-bank-filters', {});
+  const filterKey = 'question-bank-filters'+(topic?':'+topic+(detail?':'+detail:''):'');
+  const preference = readSession(filterKey, {});
   Object.entries(preference).forEach(([name,value]) => {
    if (name === 'bookmarked') controls.bookmarked.checked = Boolean(value);
    else if (controls[name]) controls[name].value = value;
   });
-  if (topic === 'subject') {
+  if (topic === 'subject' && !Object.hasOwn(preference,'subject')) {
    try { controls.subject.value = decodeURIComponent(detail || ''); } catch {}
   }
   if (topic === 'saved') {
    $('details',form).open = true;
-   controls.bookmarked.checked = true;
+   if (!Object.hasOwn(preference,'bookmarked')) controls.bookmarked.checked = true;
   }
 
   function related(preferred = {}) {
@@ -307,7 +398,8 @@ const BankStudy = (() => {
   let matches = [];
   function apply() {
    const settings = Object.fromEntries(new FormData(form));
-   writeSession('question-bank-filters',settings);
+   settings.bookmarked = controls.bookmarked.checked?'on':'';
+   writeSession(filterKey,settings);
    const terms = String(settings.query || '').normalize('NFKC').toLocaleLowerCase('zh-TW').trim().split(/\s+/).filter(Boolean);
    const bookmarks = new Set(read().bookmarks);
    matches = rows.filter(row => {
@@ -328,12 +420,23 @@ const BankStudy = (() => {
    const count = matches.length;
    $('#bank-count').textContent = count+' 題'+(count > perPage ? '，目前顯示 '+(offset+1)+'–'+Math.min(offset+perPage,count)+' 題' : '');
    for (const id of ['#bank-in-order','#bank-random','#bank-limit']) $(id).disabled = !count;
+   const start = $('#bank-start-five');
+   start.hidden = !count;
+   start.textContent = '開始 '+Math.min(count,5)+' 題';
+   $('#bank-settings').hidden = !count;
+   const scope = ['subject','volume','examType','year','grade','semester','chapter','topic','school'].flatMap(name=>{
+    const input = controls[name];
+    return input.value?[input.selectedOptions[0].textContent]:[];
+   });
+   if (controls.bookmarked.checked) scope.push('已收藏');
+   if (scope.length) $('#bank-count').textContent += '｜'+scope.join('、');
+   $('#bank-reset').hidden = !count || !(scope.length || search.value.trim());
    $('#bank-list').innerHTML = count
     ? '<ol class="bank-list" start="'+(offset+1)+'">'+matches.slice(offset,offset+perPage).map(row => '<li><div><p class="bank-meta">'+metadata(row)+'</p>'+
       '<h3>'+escape(row.title || row.topic || '試題')+'</h3>'+(row.preview && row.preview!==row.title ? '<p class="bank-preview">'+escape(row.preview)+'</p>' : '')+
       '</div><div class="row bank-row-actions">'+bookmarkButton(row.id,bookmarks.has(row.id))+
-      '<button class="btn" data-bank-start="'+escape(row.id)+'" aria-label="開始練習 '+escape(row.title || row.topic || '試題')+(row.number?'第 '+escape(row.number)+' 題':'')+'">練習</button></div></li>').join('')+'</ol>'
-    : '<p class="bank-empty">找不到符合條件的題目。可清除部分篩選後再搜尋。</p>';
+      '<button class="btn" data-bank-start="'+escape(row.id)+'" aria-label="開始練習 '+escape(row.title || row.topic || '試題')+(row.number&&!row.title?.includes('第 '+row.number+' 題')?'第 '+escape(row.number)+' 題':'')+'">練習這題</button></div></li>').join('')+'</ol>'
+    : '<p class="bank-empty">找不到符合條件的題目。 <button class="btn" type="reset" form="bank-filter">清除篩選</button></p>';
    $('#bank-pager').innerHTML = count > perPage ? '<div class="row bank-pager" aria-label="搜尋結果分頁"><button class="btn" data-bank-page="-1" '+(offset===0?'disabled':'')+'>上一頁</button><span>第 '+(offset/perPage+1)+' / '+Math.ceil(count/perPage)+' 頁</span><button class="btn" data-bank-page="1" '+(offset+perPage>=count?'disabled':'')+'>下一頁</button></div>' : '';
    bindBookmarks(selected=>{
     if (!selected && controls.bookmarked.checked) {
@@ -352,12 +455,13 @@ const BankStudy = (() => {
   }
 
   let searchTimer;
-  const runFiltered = random => {
+  const runFiltered = (random,limit = Number($('#bank-limit').value)) => {
    clearTimeout(searchTimer);
    apply();
    const pool = random ? shuffle(matches) : matches;
-   startRound(pool.slice(0,Number($('#bank-limit').value)).map(row=>row.id),'practice');
+   startRound(pool.slice(0,limit).map(row=>row.id),'practice');
   };
+  $('#bank-start-five').onclick=()=>runFiltered(false,5);
   $('#bank-in-order').onclick=()=>runFiltered(false);
   $('#bank-random').onclick=()=>runFiltered(true);
   form.onsubmit = event => {event.preventDefault();clearTimeout(searchTimer);apply();};
@@ -378,6 +482,8 @@ const BankStudy = (() => {
   search.oninput = () => {clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if(form.isConnected)apply();},160);};
   related(preference);
   apply();
+  if (['volume','examType','year','grade','semester','chapter','topic','school'].some(name=>controls[name].value)) $('details',form).open=true;
+  restoreListScroll();
  }
 
  let roundClock;
@@ -433,7 +539,7 @@ const BankStudy = (() => {
    const src = url(asset?.url);
    return src ? '<figure class="bank-asset"><img src="'+escape(src)+'" loading="lazy" decoding="async" alt="'+escape(asset.alt)+'"></figure>' : '';
   }).join('');
-  const paper = row.localPaper ? '<div id="local-paper" class="local-paper"></div>' : sourceLink('原始題本 PDF',row.pdf,'bank-source');
+  const paper = row.localPaper ? '<div id="local-paper" class="local-paper"></div>' : sourceLink('查看原始題本',row.pdf,'bank-source');
   const prompt = row.localPaper ? '請閱讀題本第 '+row.number+' 題，再選擇答案。' : question.prompt;
   return passage+'<h2 id="bank-prompt" tabindex="-1" class="bank-prompt">'+richText(prompt)+'</h2>'+
    (row.id.startsWith('import:')?'':question.material || '')+assets+paper+sourceLink('題目來源',row.source,'bank-source');
@@ -450,7 +556,7 @@ const BankStudy = (() => {
  function feedback(row, question, selected) {
   const correct = selected === question.answer;
   return '<section id="bank-feedback" tabindex="-1" class="feedback bank-feedback"><h3 class="'+(correct?'success':'incorrect')+'">'+
-   (correct?'答對了':selected===undefined?'未作答':'這題答錯了')+'</h3><p>正解 '+letter(question.answer)+
+   (correct?'答對了':selected===undefined?'未作答':'這題答錯了')+'</h3><p>正確答案 '+letter(question.answer)+
    (question.originalOptions?'':' · '+richText(question.choices[question.answer]))+'</p>'+
    (question.explanation?'<p>'+richText(question.explanation)+'</p>':'')+sourceLink('原始答案',row.answerSource,'bank-source')+'</section>';
  }
@@ -477,11 +583,12 @@ const BankStudy = (() => {
    return;
   }
   const label = isExam ? '計時模擬' : round.mode === 'review' ? '間隔複習' : '逐題練習';
-  const close = isExam ? 'exam' : round.mode==='review'?'review/bank':'bank';
+  const close = isExam ? 'exam' : (round.mode==='review'||round.origin==='review')?'review':'practice';
+  const routeHadFocus = main.contains(document.activeElement);
   const rows = new Map((await catalog()).rows.map(row=>[row.id,row]));
   if (!stillHere()) return;
   if (round.ids.some(id=>!rows.has(id))) {
-   main.innerHTML = header(label,'目前無法載入這組題目。')+btn('返回',close,'primary')+' <button class="btn" id="bank-retry">再試一次</button>';
+   main.innerHTML = header(label,'這組題目已更新，或目前無法載入。')+btn('前往題庫','bank','primary')+' <button class="btn" id="bank-retry">再試一次</button>';
    $('#bank-retry').onclick = () => renderRound();
    return;
   }
@@ -506,9 +613,8 @@ const BankStudy = (() => {
   if (!stillHere()) return;
   const selected = round.choices[id], revealed = Object.hasOwn(round.results,id);
   const answered = isExam ? Object.keys(round.choices).length : Object.keys(round.results).length;
-  main.innerHTML = '<div class="bank-round-head question"><div class="row spread">'+btn('返回'+(isExam?'試卷':round.mode==='review'?'錯題筆記':'題庫'),close)+
-   '<span class="muted micro">'+label+'</span>'+(isExam?'<strong class="bank-clock" id="bank-clock" role="timer" aria-label="剩餘時間"></strong>':'')+'</div>'+
-   '<h1>第 '+(round.index+1)+' / '+round.ids.length+' 題</h1><progress class="quiz-progress" max="'+round.ids.length+'" value="'+answered+'" aria-label="已作答題數"></progress></div>'+
+  main.innerHTML = '<div class="bank-round-head question"><div class="row spread"><span class="muted micro">'+label+'</span>'+(isExam?'<strong class="bank-clock" id="bank-clock" role="timer" aria-label="剩餘時間"></strong>':'')+'</div>'+
+   '<h1>第 '+(round.index+1)+' 題，共 '+round.ids.length+' 題</h1><progress class="quiz-progress" max="'+round.ids.length+'" value="'+answered+'" aria-label="已作答題數"></progress></div>'+
    '<section class="card question bank-question"><div class="row spread"><p class="bank-meta">'+metadata(row)+'</p>'+bookmarkButton(id,data.bookmarks.includes(id))+'</div>'+
    questionContent(row,question)+'<form id="bank-answer">'+choicesMarkup(question,selected,revealed)+
    (revealed?feedback(row,question,selected):'')+
@@ -518,7 +624,7 @@ const BankStudy = (() => {
        '<button type="button" class="btn" id="bank-flag" aria-pressed="'+round.flags.includes(id)+'">標記待檢查</button>'
      : revealed
        ? '<button type="button" class="btn primary" id="bank-next">'+(round.index===round.ids.length-1?'查看結果':'下一題')+'</button>'
-       : '<button class="btn primary" id="bank-commit" disabled>提交答案</button>')+'</div></form></section>'+
+       : '<button class="btn primary" id="bank-commit" disabled>確認答案</button>')+'</div></form></section>'+
    (isExam?'<div class="question bank-exam-nav">'+examNavigator(round)+'<button class="btn primary" id="bank-exam-submit">交卷並評分</button></div>':'');
   if (row.localPaper) LocalPaper.mount($('#local-paper'), row);
   if (!revealed && !isExam && Number.isInteger(selected)) $('#bank-commit').disabled = false;
@@ -531,6 +637,7 @@ const BankStudy = (() => {
     return false;
    }
    change(active,newest);
+   active.lastActive = Date.now();
    write(newest);
    Object.assign(round,active);
    return true;
@@ -538,7 +645,8 @@ const BankStudy = (() => {
   const move = index => {
    if (saveRound(active=>{active.index=index;})) renderRound(true);
   };
-  if (focusPrompt) $('#bank-prompt').focus();
+  if (focusPrompt) {$('#bank-prompt').focus({preventScroll:true});window.scrollTo(0,0);}
+  else if (routeHadFocus) focusHeading();
 
   $('#bank-answer').onchange = event => {
    if (event.target.name !== 'answer' || revealed) return;
@@ -611,13 +719,21 @@ const BankStudy = (() => {
  function summary(round, rows, close, label) {
   const correct = Object.values(round.results).filter(Boolean).length;
   const unanswered = round.ids.length-Object.keys(round.results).length;
-  main.innerHTML = header('作答結果',(round.endedBy==='time'?'時間到，已交卷。':'') + label+' · 答對 '+correct+' / '+round.ids.length+' 題'+(unanswered?' · 未作答 '+unanswered+' 題':''))+
+  renderNavigation('bank',round.mode==='exam'?'test':'run');
+  const mistakes = round.ids.filter(id=>round.results[id]===false);
+  main.innerHTML = header('答對 '+correct+' 題，共 '+round.ids.length+' 題',
+   (round.endedBy==='time'?'時間到，已交卷。':'')+label+(unanswered?' · 未作答 '+unanswered+' 題':''))+
+   '<div class="row result-actions">'+(mistakes.length?'<button class="btn primary" id="retry-mistakes">複習這次錯題</button>':
+    round.mode==='exam'?'':'<button class="btn primary" id="repeat-practice">再練一組</button>')+btn('回首頁','home')+'</div>'+
    '<section class="card question"><div class="row spread"><h2>逐題檢討</h2>'+btn('返回'+(close==='exam'?'試卷':close.startsWith('review')?'錯題筆記':'題庫'),close)+'</div>'+
    round.ids.map((id,i)=>{
     const row=rows.get(id), result=round.results[id];
     return '<details class="review-item" data-result-index="'+i+'"><summary>第 '+(i+1)+' 題 · '+escape(row.topic || row.subject)+' · '+
      (result===undefined?'未作答':result?'答對':'待訂正')+'</summary><div class="bank-result-detail"></div></details>';
    }).join('')+'</section>';
+  const retry = $('#retry-mistakes'), repeat = $('#repeat-practice');
+  if (retry) retry.onclick=()=>startRound(mistakes,'review');
+  if (repeat) repeat.onclick=()=>startQuickPractice('math',round.ids);
   $$('[data-result-index]',main).forEach(details=>details.ontoggle=async()=>{
    if (!details.open || details.dataset.loaded) return;
    details.dataset.loaded = 'true';
@@ -635,33 +751,34 @@ const BankStudy = (() => {
     delete details.dataset.loaded;
    }
   });
-  main.focus({preventScroll:true});
+  focusHeading();
   window.scrollTo(0,0);
  }
 
  function reviewLinks(active) {
-  return '<nav class="review-nav row" aria-label="錯題與收藏"><a class="btn" href="#review"'+(active==='legacy'?' aria-current="page"':'')+'>單元錯題</a>'+
+  return '<nav class="review-nav row" aria-label="錯題與收藏"><a class="btn" href="#review/unit"'+(active==='legacy'?' aria-current="page"':'')+'>單元錯題</a>'+
    '<a class="btn" href="#review/bank"'+(active==='bank'?' aria-current="page"':'')+'>題庫錯題</a>'+
-   '<a class="btn" href="#review/saved"'+(active==='saved'?' aria-current="page"':'')+'>收藏題目</a></nav>';
+   '<a class="btn" href="#review/saved"'+(active==='saved'?' aria-current="page"':'')+'>收藏題目</a>'+btn('學習紀錄','progress')+'</nav>';
  }
 
  async function notebook(topic) {
   const route = location.hash;
   const saved = topic === 'saved', data = read();
+  loading(saved?'收藏題目':'題庫錯題');
   const {rows,incomplete} = await catalog();
   if (location.hash !== route) return;
   const ids = saved ? new Set(data.bookmarks) : new Set(Object.keys(data.reviews));
   const found = rows.filter(row=>ids.has(row.id));
   const status = r => r.stage===intervals.length?'已熟練':r.due<=day()?'已到期':'待複習';
-  const due = saved ? [] : found.filter(row=>status(data.reviews[row.id])==='已到期')
-   .sort((a,b)=>data.reviews[a.id].due.localeCompare(data.reviews[b.id].due));
+  const due = saved ? [] : dueRows(found,data.reviews);
   const today = due.slice(0,30);
-  main.innerHTML = header(saved?'收藏題目':'題庫錯題',saved?'從題庫或作答畫面收藏題目。':'錯題依第 1、3、7、14、30 天安排複習，首次答對後進入下一次複習。')+
+  const focusWasOnLoading = main.contains(document.activeElement);
+  main.innerHTML = backLink('返回複習','review')+header(saved?'收藏題目':'題庫錯題',saved?'從題庫或作答畫面收藏題目。':'錯題依第 1、3、7、14、30 天安排複習，首次答對後進入下一次複習。')+
    reviewLinks(saved?'saved':'bank')+sourceNotice(incomplete)+
-   (!saved?'<section class="card row spread bank-due"><div><h2>到期複習</h2><p class="muted">'+due.length+' 題已到期</p></div>'+
+   (!saved&&found.length?'<section class="card row spread bank-due"><div><h2>到期複習</h2><p class="muted">'+due.length+' 題已到期</p></div>'+
     (due.length?'<button class="btn primary" id="bank-due">開始複習 '+today.length+' 題</button>':'')+'</section>':'')+
    '<section class="bank-results"><h2 id="notebook-heading" tabindex="-1">'+ (saved?'已收藏':'錯題清單') +'</h2>'+
-   (!saved?'<label class="select bank-review-filter">複習狀態<select id="bank-review-filter"><option value="">全部</option><option>已到期</option><option>待複習</option><option>已熟練</option></select></label>':'')+
+   (!saved&&found.length?'<label class="select bank-review-filter">複習狀態<select id="bank-review-filter"><option value="">全部</option><option>已到期</option><option>待複習</option><option>已熟練</option></select></label>':'')+
    '<div id="notebook-list"></div><div class="row bank-pager" id="notebook-pager"></div></section>';
   if (today.length) $('#bank-due').onclick=()=>startRound(today.map(row=>row.id),'review');
   let page = 0;
@@ -677,7 +794,9 @@ const BankStudy = (() => {
      (!saved?'<p class="muted micro">'+status(review)+(review.stage<intervals.length?' · 第 '+intervals[review.stage]+' 天 · '+review.due:'')+'</p>':'')+
      '</div><div class="row bank-row-actions">'+bookmarkButton(row.id,read().bookmarks.includes(row.id))+
      '<button class="btn" data-bank-start="'+escape(row.id)+'">練習</button></div></li>';
-   }).join('')+'</ul>' : '<p class="bank-empty">'+(saved?'你還沒有收藏題目。':'目前沒有符合條件的錯題。')+'</p>';
+   }).join('')+'</ul>' : '<p class="bank-empty">'+(saved?'還沒有收藏的題目。':'目前沒有符合條件的錯題。')+'</p>'+
+     (saved?btn('前往題庫','bank'):found.length?'':quickPracticeButton('開始練習'));
+   bindQuickPractice();
    const count = Math.ceil(records.length/perPage);
    $('#notebook-pager').innerHTML = count>1 ? '<button class="btn" data-bank-page="-1" '+(!page?'disabled':'')+'>上一頁</button><span>第 '+(page+1)+' / '+count+' 頁</span><button class="btn" data-bank-page="1" '+(page+1===count?'disabled':'')+'>下一頁</button>' : '';
    bindBookmarks(selected=>{
@@ -686,7 +805,7 @@ const BankStudy = (() => {
      $('#notebook-heading').focus();
     }
    });
-   $$('[data-bank-start]',main).forEach(b=>b.onclick=()=>startRound([b.dataset.bankStart],'practice'));
+   $$('[data-bank-start]',main).forEach(b=>b.onclick=()=>startRound([b.dataset.bankStart],'practice',{origin:'review'}));
    $$('[data-bank-page]',main).forEach(b=>b.onclick=()=>{
     page+=Number(b.dataset.bankPage);
     draw();
@@ -695,11 +814,13 @@ const BankStudy = (() => {
   }
   if ($('#bank-review-filter')) $('#bank-review-filter').onchange=()=>{page=0;draw();};
   draw();
+  if (focusWasOnLoading) focusHeading();
+  restoreListScroll();
  }
 
  function examRoom() {
   const existing = readRound(read(),true);
-  main.innerHTML = header('試卷與模考','選擇正式題本、學校考古題，或用題庫組卷練習。')+
+  main.innerHTML = backLink('返回練習','practice')+header('其他試卷與模考','')+
    '<div class="bank-exam-grid"><section class="card"><h2>歷屆會考整卷</h2><p class="muted">依正式題本的題序及考試時間作答。</p><div class="row block">'+btn('選擇會考題本','papers','primary')+'</div></section>'+
    '<section class="card"><h2>學校考古題</h2><p class="muted">依學校原始題本逐題作答或查看公開來源。</p><div class="row block">'+btn('選擇學校試卷','school-exams')+btn('查看題本來源','tcool')+'</div></section>'+
    '<section class="card"><h2>題庫計時模擬</h2><p class="muted">選擇範圍後隨機組卷。時間到自動交卷。</p>'+
@@ -708,7 +829,8 @@ const BankStudy = (() => {
    '<label class="select">題數<select name="count"><option>10</option><option>20</option><option>30</option></select></label>'+
    '<label class="select">分鐘<select name="minutes"><option>15</option><option>30</option><option>45</option><option>60</option></select></label>'+
    '<div class="row bank-exam-start"><button class="btn primary">開始計時</button>'+(existing?.mode==='exam'?btn(existing.done?'上次計時模擬結果':'繼續計時模擬','bank/test'):'')+'</div></form><p id="bank-exam-status" role="status" class="muted micro"></p></section>'+
-   '<section class="card"><h2>短版模擬考</h2><p class="muted">12 題、18 分鐘，依序作答。</p><div class="row block">'+btn('開啟短版模擬考','quiz/mock')+'</div></section></div>';
+   '<section class="card"><h2>短版模擬考</h2><p class="muted">12 題、18 分鐘，依序作答。</p><div class="row block">'+btn('開啟短版模擬考','quiz/mock')+'</div></section></div>'+
+   '<details class="block resource-disclosure"><summary>外部學習工具</summary>'+sectionLinks([['ATLAS 學習工具','','atlas'],['TCOOL 考古題','','tcool']])+'</details>';
   const form = $('#bank-exam-form');
   form.onsubmit = async event => {
    event.preventDefault();
@@ -739,6 +861,13 @@ const BankStudy = (() => {
 
  function progressRoom() {
   const activity = combinedActivity();
+  if (!activity.length) {
+   main.innerHTML = '<div class="student-column">'+backLink('返回複習','review')+
+    header('學習紀錄','完成練習後，就能在這裡查看結果。')+quickPracticeButton('開始練習')+
+    sectionLinks([['ATLAS 練習歷程','','atlas/results'],['備份與設定','','settings']])+'</div>';
+   bindQuickPractice();
+   return;
+  }
   const relevant = activity.filter(item=>subjectNames.includes(item.subject));
   const byTopic = new Map();
   for (const item of relevant) {
@@ -752,7 +881,7 @@ const BankStudy = (() => {
   const weak = [...byTopic.values()].filter(x=>x.correct<x.total)
    .sort((a,b)=>a.correct/a.total-b.correct/b.total || b.total-a.total).slice(0,8);
   const percent = items => items.length ? Math.round(items.filter(x=>x.correct).length*100/items.length) : 0;
-  main.innerHTML = header('學習紀錄','統計首次作答與題庫作答。紀錄儲存在此瀏覽器。')+
+  main.innerHTML = backLink('返回複習','review')+header('學習紀錄','學習紀錄儲存在此瀏覽器。')+
    '<div class="bank-summary"><div><span>作答次數</span><strong>'+activity.length+'</strong></div><div><span>答對率</span><strong>'+(activity.length?percent(activity)+'%':'—')+
    '</strong></div><div><span>今日到期</span><strong>'+(dueCount()+Object.values(state.reviews).filter(r=>r.stage<intervals.length&&r.due<=day()).length)+'</strong></div></div>'+
    '<div class="grid block"><section class="card"><h2>各科答對率</h2>'+subjectNames.map(subject=>{
@@ -763,5 +892,5 @@ const BankStudy = (() => {
    '</section></div><div class="row block">'+btn('錯題筆記','review')+btn('ATLAS 練習歷程','atlas/results')+btn('備份與外觀設定','settings')+'</div>';
  }
 
- return {read,write,validate,escape,bookmarkButton,bindBookmarks,bankRoom,notebook,examRoom,progressRoom,reviewLinks,dueCount,stopClock};
+ return {read,write,validate,escape,bookmarkButton,bindBookmarks,bankRoom,notebook,examRoom,progressRoom,reviewLinks,dueCount,startDueReview,stopClock,draft,hasDraft,resumeDrafts,quickCount,startQuickPractice,hasAttempts:()=>Boolean(read().attempts.length)};
 })();

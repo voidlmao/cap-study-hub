@@ -1,4 +1,4 @@
-const schoolQuestionMaterial = (()=>{
+const SchoolExams = (()=>{
 'use strict';
 const key='cap-school-exams-v1', logKey='cap-tcool-exams-v1';
 const letters=['A','B','C','D'];
@@ -7,7 +7,18 @@ const papers=schoolExamPapers.filter(p=>p.questions.length>0&&p.questions.every(
 function read(){try{const o=JSON.parse(localStorage.getItem(key)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch{return {}}}
 function write(v){try{localStorage.setItem(key,JSON.stringify(v));return true}catch{note('無法儲存測驗紀錄。');return false}}
 function draft(p){const r=read()[p.id];return {answers:p.questions.map((q,i)=>letters.includes(r?.answers?.[i])?r.answers[i]:null),index:Number.isInteger(r?.index)?Math.max(0,Math.min(p.questions.length-1,r.index)):0,submitted:r?.submitted===true,attemptId:typeof r?.attemptId==='string'?r.attemptId:null};}
-function save(p,r){const o=read();o[p.id]=r;return write(o)}
+function save(p,r){const o=read();r.lastActive=Date.now();o[p.id]=r;return write(o)}
+function resumeDraft(){
+ const records=read();
+ return papers.flatMap(p=>{
+  const stored=records[p.id];
+  if(!stored||stored.submitted)return [];
+  const r=draft(p);
+  if(!r.answers.some(Boolean)&&!r.index&&!stored.lastActive)return [];
+  return [{route:'school-exams/'+p.id,label:'繼續作答',title:p.title,
+   position:'第 '+(r.index+1)+' 題，共 '+p.questions.length+' 題',at:Number(stored.lastActive)||0}];
+ }).sort((a,b)=>b.at-a.at)[0];
+}
 function stats(p,r){return {answered:r.answers.filter(Boolean).length,correct:p.questions.filter((q,i)=>q.answer===r.answers[i]).length};}
 const ext=(label,url)=>'<a class="btn" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(label)+' ↗</a>';
 nav['school-exams']='全臺真題測驗';symbols['school-exams']=symbols.quiz;
@@ -69,9 +80,11 @@ function test(p){
  $$('[data-school-choice]').forEach(b=>b.onclick=()=>{if(r.submitted)return;r.answers[r.index]=b.dataset.schoolChoice;if(save(p,r)){test(p);$('[data-school-choice="'+b.dataset.schoolChoice+'"]')?.focus({preventScroll:true});}});
  if(r.submitted){
  $('#school-wrong').onclick=()=>{wrongOnly=!wrongOnly;test(p);};
- $('#school-restart').onclick=()=>{if(!confirm('重新開始此試卷？舊的成績仍保留在 ATLAS 練習歷程。'))return;wrongOnly=false;save(p,{answers:Array(n).fill(null),index:0,submitted:false,attemptId:null});test(p);};
- }else $('#school-submit').onclick=()=>{if(!confirm('確定交卷？'+(s.answered<n?'尚有 '+(n-s.answered)+' 題未作答。':'')))return;r.submitted=true;r.attemptId='school-'+p.id+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36));if(save(p,r)){recordResult(p,r);test(p);}};
+ $('#school-restart').onclick=()=>{if(!confirm('重新開始此試卷？舊的成績仍保留在 ATLAS 練習歷程。'))return;wrongOnly=false;save(p,{answers:Array(n).fill(null),index:0,submitted:false,attemptId:null});renderNavigation('school-exams',p.id);test(p);focusHeading();};
+ }else $('#school-submit').onclick=()=>{if(!confirm('確定交卷？'+(s.answered<n?'尚有 '+(n-s.answered)+' 題未作答。':'')))return;r.submitted=true;r.attemptId='school-'+p.id+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36));if(save(p,r)){recordResult(p,r);renderNavigation('school-exams',p.id);test(p);focusHeading();}};
 }
-return (paper,question) => (question.context?.length
+const material = (paper,question) => (question.context?.length
  ? '<div class="school-context">'+crop(paper,question,question.context,'共用資料')+'</div>' : '')+crop(paper,question);
+return {material,resumeDraft,isSubmitted:id=>read()[id]?.submitted===true};
 })();
+const schoolQuestionMaterial = SchoolExams.material;

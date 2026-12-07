@@ -24,7 +24,6 @@ const tz='Asia/Taipei';
 const dateFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:tz});
 const dateLabel=new Intl.DateTimeFormat('zh-TW',{timeZone:tz,month:'long',day:'numeric',weekday:'long'});
 const day=()=>dateFormat.format(new Date());
-$('#skip-main').onclick=e=>{e.preventDefault();main.focus();};
 const plus=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+86400000*n).toISOString().slice(0,10);
 const remaining=(d,t=day())=>Math.round((Date.parse(d)-Date.parse(t))/86400000);
 const examSwitch=()=>Date.now()>=Date.parse('2026-12-04T18:00:00+08:00');
@@ -58,7 +57,10 @@ function clean(s){
   if(!match||!paper||!Array.isArray(paper.answers)||!Number.isFinite(paper.deadline)||typeof paper.submitted!=='boolean')continue;
   const count=paperKeys[match[1]][match[2]].length;
   if(paper.answers.length!==count)continue;
-  result.papers[id]={answers:paper.answers.map(x=>typeof x==='string'&&/^[ABCD]$/.test(x)?x:null),deadline:paper.deadline,submitted:paper.submitted};
+  const cleanPaper={answers:paper.answers.map(x=>typeof x==='string'&&/^[ABCD]$/.test(x)?x:null),deadline:paper.deadline,submitted:paper.submitted};
+  if(Number.isInteger(paper.cursor)&&paper.cursor>=0&&paper.cursor<count)cleanPaper.cursor=paper.cursor;
+  if(Number.isFinite(paper.lastActive)&&paper.lastActive>0)cleanPaper.lastActive=paper.lastActive;
+  result.papers[id]=cleanPaper;
  }
  return result;
 }
@@ -71,12 +73,8 @@ const darkMedia=matchMedia('(prefers-color-scheme: dark)');
 function theme(){
  const dark=state.theme==='dark'||state.theme==='auto'&&darkMedia.matches;
  document.documentElement.dataset.theme=dark?'dark':'light';
- $('#theme').innerHTML=icon('moon')+' <span>'+(dark?'淺色':'深色')+'</span>';
- $('#theme').setAttribute('aria-label',dark?'切換淺色模式':'切換深色模式');
 }
-function flip(){state.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';save();theme();if(currentRoute().page==='settings')render();}
 darkMedia.addEventListener('change',theme);
-$('#theme').onclick=flip;
 function tex(s){return globalThis.katex.renderToString(s,{throwOnError:false,output:'htmlAndMathml'});}
 function rich(s){return s.split('$').map((part,i)=>i%2?'<span class="math">'+tex(part)+'</span>':part).join('');}
 function header(title,desc){return '<div class="page-head"><h1>'+title+'</h1><p class="muted">'+desc+'</p></div>';}
@@ -91,8 +89,8 @@ function writeSession(key,value){
 }
 function btn(text,href,extra=''){return '<a class="btn '+extra+'" href="#'+href+'">'+text+'</a>';}
 function currentRoute(){
- const [page,topic,detail]=location.hash.slice(1).split('/');
- return {page:Object.hasOwn(nav,page)?page:'home',topic,detail};
+ const [page,topic,detail,section]=location.hash.slice(1).split('/');
+ return {page:Object.hasOwn(nav,page)?page:'home',topic,detail,section};
 }
 function tabs(route,keys,selected){
  return '<div class="row tabs">'+keys.map(k=>'<a class="chip '+(selected===k?'selected':'')+'" '+(selected===k?'aria-current="page" ':'')+'href="#'+route+'/'+k+'">'+topics[k][1]+'</a>').join('')+'</div>';
@@ -130,7 +128,7 @@ function metric(key,title,value,desc,color=''){
 function progress(name,s){
  return '<div class="progress"><div class="row spread"><span>'+name+'</span><span class="muted">'+(s.n?s.p+'% · '+s.n+' 次':'待測驗')+'</span></div><div class="bar" role="progressbar" aria-label="'+name+'首次答對率" aria-valuenow="'+s.p+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+s.p+'%"></i></div></div>';
 }
-function home(){
+function studyPlan(){
  const today=day(), plan=getPlan(planDate), todayPlan=getPlan(today);
  const next=todayPlan.items.find(({k})=>!state.checks[today+':'+k]);
  const checked=plan.items.filter(({k})=>state.checks[planDate+':'+k]).length;
@@ -142,8 +140,8 @@ function home(){
  const phase=examSwitch()?'第一至第四冊模考':'段考複習';
  const subjects=[['國文','閱讀理解、語文知識'],['英文','字彙、文法、閱讀'],['數學','代數、幾何、統計'],['自然','生物、理化、地科'],['社會','地理、歷史、公民']];
  const taskRows=plan.items.map(({k,time},i)=>`<div class="task"><label for="task-${i}"><input type="checkbox" id="task-${i}" data-task="${k}" ${state.checks[planDate+':'+k]?'checked':''}><span><b>${topics[k][1]}</b><small>${groups[topicGroup(k)]} · ${time} 分鐘</small></span></label><a class="btn" aria-label="開啟${topics[k][1]}" href="#${topicLink(k)}/task-${planDate}">開啟</a></div>`).join('');
- main.innerHTML=`<section class="desk-intro" aria-labelledby="desk-heading">
- <div><p class="desk-phase">${phase}</p><h1 id="desk-heading">學習總覽</h1><p class="desk-lede">${next?'今天先複習「'+topics[next.k][1]+'」，約 '+next.time+' 分鐘。':'今日任務已完成。接著練習「'+topics[recommended()][1]+'」。'}</p>
+ main.innerHTML=backLink('返回首頁','home')+`<section class="desk-intro" aria-labelledby="desk-heading">
+ <div><p class="desk-phase">${phase}</p><h1 id="desk-heading">學習計畫</h1><p class="desk-lede">${next?'今天先複習「'+topics[next.k][1]+'」，約 '+next.time+' 分鐘。':'今日任務已完成。接著練習「'+topics[recommended()][1]+'」。'}</p>
  <div class="row desk-actions">${next?btn('繼續今日複習',topicLink(next.k)+'/task-'+today,'primary'):btn('開啟推薦主題',topicLink(recommended()),'primary')}${btn('瀏覽題庫','bank')}${examSwitch()?'':btn('段考教學與練習','quiz/term')}</div></div>
  <div class="desk-date"><span>116 年國中教育會考</span><div><strong>${cap>0?cap:cap>=-1?'考試期間':'已結束'}</strong>${cap>0?'<span>天</span>':''}</div><small>2027 年 5 月 15–16 日</small></div>
  </section>
@@ -159,34 +157,25 @@ function home(){
  <div class="subject-index">${subjects.map(([name,summary])=>`<a href="#bank/subject/${encodeURIComponent(name)}"><strong>${name}</strong><small>${summary}</small><span aria-hidden="true">→</span></a>`).join('')}</div>
  </section>
  <details class="desk-dates"><summary>段考範圍與會考日期</summary><p>12 月 3–4 日段考。數學 1-4～2-2、理化 2-2～3-4、國文第 4～6 課與語文天地一、地科第 6 章、社會第 3～4 課。英文範圍尚未確認。</p><p><a href="https://rb002.tcpa.edu.tw/p/404-1005-51386.php?Lang=zh-tw" target="_blank" rel="noopener">116 年會考日期公告</a></p></details>`;
- $('#prev-day').onclick=()=>{planDate=plus(planDate,-1);home();$('#prev-day').focus();};
- $('#next-day').onclick=()=>{planDate=plus(planDate,1);home();$('#next-day').focus();};
- $('#today').onclick=()=>{planDate=day();home();$('#today').focus();};
- $$('[data-task]').forEach(e=>e.onchange=()=>{const id=e.id,k=planDate+':'+e.dataset.task;if(e.checked)state.checks[k]=true;else delete state.checks[k];save();home();document.getElementById(id).focus();});
+ $('#prev-day').onclick=()=>{planDate=plus(planDate,-1);studyPlan();$('#prev-day').focus();};
+ $('#next-day').onclick=()=>{planDate=plus(planDate,1);studyPlan();$('#next-day').focus();};
+ $('#today').onclick=()=>{planDate=day();studyPlan();$('#today').focus();};
+ $$('[data-task]').forEach(e=>e.onchange=()=>{const id=e.id,k=planDate+':'+e.dataset.task;if(e.checked)state.checks[k]=true;else delete state.checks[k];save();studyPlan();document.getElementById(id).focus();});
 }
 function render(){
- const {page,topic,detail}=currentRoute();
+ const {page,topic,detail,section}=currentRoute();
  renderNavigation(page,topic);
  clearInterval(paperClock);
- if(page==='home')home();
- if(page==='study')studyRoom(topic,detail);
+ if(page==='home')topic==='plan'?studyPlan():startRoom();
+ if(page==='study')studyRoom(topic,detail,section);
  if(page==='papers')papersRoom(topic,detail);
  if(page==='math')mathRoom(topic);
  if(page==='physics')physicsRoom(topic);
  if(page==='social')socialRoom(topic);
  if(page==='bio')bioRoom(topic);
  if(page==='quiz')quizRoom(topic);
- if(page==='review')reviewRoom();
+ if(page==='review'&&topic==='unit')reviewRoom();
+ if(page==='review'&&!['unit','bank','saved'].includes(topic))reviewLanding();
  if(page==='settings')settingsRoom();
 }
 $('#skip-main').onclick=e=>{e.preventDefault();main.focus();};
-const mobileNav=$('#mobile-nav');
-mobileNav.onclick=e=>{if(e.target.closest('a'))$('details',mobileNav).open=false;};
-document.addEventListener('click',e=>{
- const menu=$('details[open]',mobileNav);
- if(menu&&!mobileNav.contains(e.target))menu.open=false;
-});
-mobileNav.addEventListener('keydown',e=>{
- const menu=$('details[open]',mobileNav);
- if(e.key==='Escape'&&menu){menu.open=false;$('summary',menu).focus();}
-});
