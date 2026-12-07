@@ -9,10 +9,12 @@ const quizLink=(label,id)=>btn(label,'quiz/question-'+id);
 const hasDemo=k=>['math','physics','social','bio'].includes(topics[k][0]);
 
 function studyRoom(id,detail){
+ if(id==='materials'){materialsRoom(detail);return;}
  const subject=id?.replace(/^subject-/,'');
  const tab=Object.hasOwn(groups,subject)?subject:'all';
  if(Object.hasOwn(lessons,id)){lessonDetail(lessons[id],detail);return;}
  main.innerHTML=header('主題講義','依科目與階段找單元。先想例題，再逐步展開推理。')+
+ '<div class="row study-nav">'+btn('會考補充教材','study/materials')+'</div>'+
  '<section class="card study-filter"><div class="row" aria-label="科目">'+[['all','全部'],...Object.entries(groups)].map(([k,name])=>'<a class="chip '+(k===tab?'selected':'')+'" href="#study/'+(k==='all'?'':'subject-'+k)+'" '+(k===tab?'aria-current="page"':'')+'>'+name+'</a>').join('')+'</div>'+
  '<div class="row block study-search"><label class="select">搜尋單元<input id="lesson-query" type="search" placeholder="例如 弦心距、功率、文言文"></label><label class="select">複習階段<select id="lesson-stage"><option value="">全部階段</option>'+lessonStages.map(s=>'<option>'+s+'</option>').join('')+'</select></label></div></section>'+
  (tab==='physics'?'<section class="card block"><h2>《KO 會考》理化第 3、4 冊</h2><p class="muted">依參考書公開目錄排列 11 個複習單元，可搭配你手上的講義使用。</p><div class="row block">'+koUnits.map(k=>btn(lessons[k].title,'study/'+k)).join('')+'</div><p class="block">'+external('教材公開目錄',koSource)+'</p></section>':'')+
@@ -32,6 +34,36 @@ function studyRoom(id,detail){
   update();
  };
  update();
+}
+
+function materialsRoom(year){
+ const years=Object.keys(officialMaterials).sort((a,b)=>Number(b)-Number(a));
+ const current=years.includes(year)?year:years[0];
+ const groups=[
+  ['writing','寫作測驗'],['listening','英語聽力'],
+  ['math','數學非選擇題'],['guides','試題說明與答案']
+ ];
+ main.innerHTML='<div class="row study-nav">'+btn('回主題講義','study')+'</div>'+
+  header('會考補充教材','依年度開啟心測中心發布的題本、樣卷與參考資料。')+
+  '<section class="card study-filter"><div class="row spread"><label class="select">年度 <select id="materials-year"></select></label>'+
+  external('歷屆試題總覽',archiveSource)+'</div></section><div id="materials-list" class="lesson-grid block"></div>';
+ const select=$('#materials-year');
+ for(const choice of years)select.add(new Option(choice+' 年'+(choice==='102'?'（試辦）':''),choice));
+ select.value=current;
+ select.onchange=()=>{location.hash='study/materials/'+select.value;};
+ const list=$('#materials-list'),entry=officialMaterials[current];
+ for(const [key,title] of groups){
+  if(!entry[key]?.length)continue;
+  const section=document.createElement('section'),heading=document.createElement('h2'),links=document.createElement('div');
+  section.className='card';links.className='row block';heading.textContent=title;
+  for(const [label,url] of entry[key]){
+   const link=document.createElement('a');
+   link.className='btn';link.href=url;link.target='_blank';link.rel='noopener';
+   link.textContent=label;link.setAttribute('aria-label',current+' 年'+title+'：'+label+'（另開分頁）');
+   links.append(link);
+  }
+  section.append(heading,links);list.append(section);
+ }
 }
 
 function lessonDetail(l,detail){
@@ -115,7 +147,7 @@ function papersRoom(id,detail){
  '<section class="lesson-grid">'+Object.entries(examSubjects).map(([k,[name,mins]])=>{
   const id=year+'-'+k,p=state.papers[id];
   return '<article class="card"><h2>'+name+'</h2><p class="muted">'+paperKeys[year][k].length+' 題選擇題 · '+mins+' 分鐘</p><div class="row block">'+btn(p?.submitted?'查看上次成績':p?'繼續作答':'開啟題本與作答卡','papers/'+id,'primary')+'</div></article>';
- }).join('')+'</section><section class="card block"><h2>原始資料與延伸題本</h2><p class="muted">數學非選擇題可在原題本上練習。作答卡依官方選擇題答案計分。</p><div class="row block">'+external(year+' 年官方試題說明','papers/'+year+'-description.pdf')+external(year+' 年官方選擇題答案','papers/'+year+'-answer.pdf')+external('會考官方網站',archiveSource)+'</div></section>';
+ }).join('')+'</section><section class="card block"><h2>原始資料與延伸題本</h2><p class="muted">數學非選擇題可在原題本上練習。作答卡依官方選擇題答案計分。</p><div class="row block">'+external(year+' 年官方試題說明','papers/'+year+'-description.pdf')+external(year+' 年官方選擇題答案','papers/'+year+'-answer.pdf')+btn('寫作、英聽與數學樣卷','study/materials/'+year)+external('會考官方網站',archiveSource)+'</div></section>';
 }
 function paperBook(year,subject){
  return 'papers/'+year+'-'+subject+'.pdf';
