@@ -10,11 +10,13 @@ const hasDemo=k=>['math','physics','social','bio'].includes(topics[k][0]);
 
 function studyRoom(id,detail){
  if(id==='materials'){materialsRoom(detail);return;}
+ if(id==='review-topics'){reviewTopicsRoom(detail);return;}
+ if(id==='writing-guide'){writingGuideRoom();return;}
  const subject=id?.replace(/^subject-/,'');
  const tab=Object.hasOwn(groups,subject)?subject:'all';
  if(Object.hasOwn(lessons,id)){lessonDetail(lessons[id],detail);return;}
  main.innerHTML=header('主題講義','依科目與階段找單元。先想例題，再逐步展開推理。')+
- '<div class="row study-nav">'+btn('會考補充教材','study/materials')+'</div>'+
+ '<div class="row study-nav">'+btn('會考補充教材','study/materials')+btn('分科複習綱要','study/review-topics')+btn('會考作文策略','study/writing-guide')+'</div>'+
  '<section class="card study-filter"><div class="row" aria-label="科目">'+[['all','全部'],...Object.entries(groups)].map(([k,name])=>'<a class="chip '+(k===tab?'selected':'')+'" href="#study/'+(k==='all'?'':'subject-'+k)+'" '+(k===tab?'aria-current="page"':'')+'>'+name+'</a>').join('')+'</div>'+
  '<div class="row block study-search"><label class="select">搜尋單元<input id="lesson-query" type="search" placeholder="例如 弦心距、功率、文言文"></label><label class="select">複習階段<select id="lesson-stage"><option value="">全部階段</option>'+lessonStages.map(s=>'<option>'+s+'</option>').join('')+'</select></label></div></section>'+
  (tab==='physics'?'<section class="card block"><h2>《KO 會考》理化第 3、4 冊</h2><p class="muted">依參考書公開目錄排列 11 個複習單元，可搭配你手上的講義使用。</p><div class="row block">'+koUnits.map(k=>btn(lessons[k].title,'study/'+k)).join('')+'</div><p class="block">'+external('教材公開目錄',koSource)+'</p></section>':'')+
@@ -43,7 +45,7 @@ function materialsRoom(year){
   ['writing','寫作測驗'],['listening','英語聽力'],
   ['math','數學非選擇題'],['guides','試題說明與答案']
  ];
- main.innerHTML='<div class="row study-nav">'+btn('回主題講義','study')+'</div>'+
+ main.innerHTML='<div class="row study-nav">'+btn('回主題講義','study')+btn('分科複習綱要','study/review-topics')+btn('會考作文策略','study/writing-guide')+'</div>'+
   header('會考補充教材','依年度開啟心測中心發布的題本、樣卷與參考資料。')+
   '<section class="card study-filter"><div class="row spread"><label class="select">年度 <select id="materials-year"></select></label>'+
   external('歷屆試題總覽',archiveSource)+'</div></section><div id="materials-list" class="lesson-grid block"></div>';
@@ -64,6 +66,46 @@ function materialsRoom(year){
   }
   section.append(heading,links);list.append(section);
  }
+}
+
+function reviewTopicsRoom(subject){
+ const current=reviewMaterials.find(entry=>entry.id===subject)??reviewMaterials[0];
+ main.innerHTML='<div class="row study-nav">'+btn('回主題講義','study')+btn('會考補充教材','study/materials')+'</div>'+
+  header('分科複習綱要','選一科，展開想複習的單元。')+
+  '<section class="card study-filter"><div class="row spread"><label class="select">複習科目 <select id="review-subject"></select></label>'+
+  btn('會考作文策略','study/writing-guide')+'</div></section><section id="review-topics" class="lesson-reader block"></section>';
+ const select=$('#review-subject'),list=$('#review-topics');
+ for(const entry of reviewMaterials)select.add(new Option(entry.title,entry.id));
+ select.value=current.id;
+ select.onchange=()=>{location.hash='study/review-topics/'+select.value;};
+ const heading=document.createElement('h2');
+ heading.textContent=current.title+'｜'+current.topics.length+' 個單元';
+ list.append(heading);
+ for(const [title,points] of current.topics){
+  const details=document.createElement('details'),summary=document.createElement('summary'),notes=document.createElement('ul');
+  details.className='card';summary.textContent=title;notes.className='block';
+  for(const point of points){
+   const item=document.createElement('li');
+   item.textContent=point;notes.append(item);
+  }
+  details.append(summary,notes);list.append(details);
+ }
+}
+
+function writingGuideRoom(){
+ const frameworks=[
+  ['經驗體悟','挑一件事，找出改變想法的關鍵場景。交代事情如何發展，再說明你從中理解了什麼。',110],
+  ['觀點論證','先寫出你的判斷。選一個能支持它的例子，再說明例子和判斷的關係，以及適用的條件。',111],
+  ['現象分析','從一個可觀察的現象出發，找出共同特徵。試著解釋成因，再寫出它可能帶來的影響。',112],
+  ['構想設計','先界定你想解決的問題或服務的對象，再描述構想如何運作。用具體情境說明它的價值。',115]
+ ];
+ main.innerHTML='<div class="row study-nav">'+btn('回主題講義','study')+btn('寫作題本與樣卷','study/materials')+'</div>'+
+  header('會考作文策略','先讀題，決定這篇文章要完成的任務，再選合適的寫作架構。')+
+  '<section class="lesson-grid">'+frameworks.map(([title,body,year])=>'<article class="card"><h2>'+title+'</h2><p>'+body+'</p>'+
+  '<div class="row block">'+btn('搭配 '+year+' 年題本練習','study/materials/'+year)+'</div></article>').join('')+'</section>'+
+  '<section class="card block"><h2>遇到圖表或引文</h2><ol class="lesson-steps"><li>圈出題目要求和材料中有用的資訊。</li>'+
+  '<li>用自己的話說出材料的關係或重點。</li><li>把材料接到你的經驗、觀點或構想，檢查每段是否回應題目。</li></ol>'+
+  '<div class="row block">'+btn('搭配 114 年題本練習','study/materials/114')+'</div></section>';
 }
 
 function lessonDetail(l,detail){
