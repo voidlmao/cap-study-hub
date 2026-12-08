@@ -1,0 +1,359 @@
+{
+  "id": "cap-109-chinese",
+  "title": "109 年國中教育會考國文科",
+  "subject": "國文",
+  "examType": "official",
+  "capSession": "regular",
+  "year": 109,
+  "source": "https://drive.google.com/file/d/1RpB4Y6I7FE2ADaTm-lKQYFLZU8LLjRhx/view",
+  "pdf": "https://drive.google.com/file/d/1RpB4Y6I7FE2ADaTm-lKQYFLZU8LLjRhx/view",
+  "answerSource": "https://cap.rcpet.edu.tw/exam/109/109P_Answer.pdf",
+  "rights": "reference",
+  "rightsEvidence": "Public official paper and final unchanged official key; includes public URLs, source locators, and scoring facts only. No private originals.",
+  "paperSha256": "584f4aac574c5c76c6b3983be567ecb54b2b1a56c76a25b1642bb66aa9629859",
+  "answerSha256": "574b9d48309df53a14e0d7b8fa8fc5793964c7d16cfc8e4892b64bd84aca325f",
+  "paperPages": 15,
+  "answerKey": {
+    "sha256": "574b9d48309df53a14e0d7b8fa8fc5793964c7d16cfc8e4892b64bd84aca325f",
+    "numbers": {
+      "1": "B",
+      "2": "D",
+      "3": "D",
+      "4": "A",
+      "5": "D",
+      "6": "B",
+      "7": "B",
+      "8": "B",
+      "9": "C",
+      "10": "A",
+      "11": "D",
+      "12": "C",
+      "13": "C",
+      "14": "C",
+      "15": "A",
+      "16": "A",
+      "17": "A",
+      "18": "B",
+      "19": "B",
+      "20": "B",
+      "21": "C",
+      "22": "D",
+      "23": "D",
+      "24": "A",
+      "25": "C",
+      "26": "C",
+      "27": "B",
+      "28": "D",
+      "29": "D",
+      "30": "B",
+      "31": "A",
+      "32": "D",
+      "33": "D",
+      "34": "A",
+      "35": "B",
+      "36": "B",
+      "37": "D",
+      "38": "C",
+      "39": "B",
+      "40": "A",
+      "41": "C",
+      "42": "A",
+      "43": "C",
+      "44": "A",
+      "45": "B",
+      "46": "D",
+      "47": "C",
+      "48": "D"
+    }
+  },
+  "questions": [
+    {
+      "number": 1,
+      "page": 3,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 2,
+      "page": 3,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 3,
+      "page": 3,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 4,
+      "page": 3,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 5,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 6,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 7,
+      "page": 4,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 8,
+      "page": 5,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 9,
+      "page": 5,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 10,
+      "page": 5,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 11,
+      "page": 5,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 12,
+      "page": 5,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 13,
+      "page": 5,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 14,
+      "page": 6,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 15,
+      "page": 6,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 16,
+      "page": 6,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 17,
+      "page": 6,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 18,
+      "page": 6,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 19,
+      "page": 7,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 20,
+      "page": 7,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 21,
+      "page": 7,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 22,
+      "page": 7,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 23,
+      "page": 7,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 24,
+      "page": 8,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 25,
+      "page": 8,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 26,
+      "page": 8,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 27,
+      "page": 8,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 28,
+      "page": 8,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 29,
+      "page": 9,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 30,
+      "page": 9,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 31,
+      "page": 9,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 32,
+      "page": 9,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 33,
+      "page": 9,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 34,
+      "page": 10,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 35,
+      "page": 10,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 36,
+      "page": 11,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 37,
+      "page": 11,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 38,
+      "page": 11,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 39,
+      "page": 12,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 40,
+      "page": 12,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 41,
+      "page": 13,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 42,
+      "page": 13,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 43,
+      "page": 14,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 44,
+      "page": 14,
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 45,
+      "page": 15,
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 46,
+      "page": 15,
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 47,
+      "page": 15,
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 48,
+      "page": 15,
+      "review": "verified",
+      "checkedAnswer": "D"
+    }
+  ]
+}

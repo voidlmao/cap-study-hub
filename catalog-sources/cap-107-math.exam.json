@@ -1,0 +1,231 @@
+{
+  "id": "cap-107-math",
+  "title": "107 年國中教育會考數學科",
+  "subject": "數學",
+  "examType": "official",
+  "capSession": "regular",
+  "year": 107,
+  "source": "https://drive.google.com/file/d/1331V76tWuKofLTQ2Lx4U_pEJ6ZR4SG0J/view",
+  "pdf": "https://drive.google.com/file/d/1331V76tWuKofLTQ2Lx4U_pEJ6ZR4SG0J/view",
+  "answerSource": "https://drive.google.com/file/d/1XigR8bMEJoG6lwe8yhsbKpHn3MHfUSeY/view",
+  "rights": "reference",
+  "rightsEvidence": "Public official exam and answer URLs; page references and scoring facts. Original copies retained by the official publisher.",
+  "paperSha256": "15881a4c3adcdefd1ce6eb0d77b32fd650e416fbf5206411983f17b23fdccd2a",
+  "answerSha256": "7e52a46440de79e61bd7f6c82415af09c0a079c031f7127ce983087e5e5fbfbc",
+  "paperPages": 12,
+  "answerKey": {
+    "sha256": "7e52a46440de79e61bd7f6c82415af09c0a079c031f7127ce983087e5e5fbfbc",
+    "numbers": {
+      "1": "D",
+      "2": "B",
+      "3": "B",
+      "4": "D",
+      "5": "A",
+      "6": "C",
+      "7": "A",
+      "8": "D",
+      "9": "C",
+      "10": "C",
+      "11": "C",
+      "12": "B",
+      "13": "C",
+      "14": "A",
+      "15": "D",
+      "16": "C",
+      "17": "B",
+      "18": "D",
+      "19": "A",
+      "20": "B",
+      "21": "A",
+      "22": "D",
+      "23": "B",
+      "24": "D",
+      "25": "C",
+      "26": "A"
+    }
+  },
+  "questions": [
+    {
+      "number": 1,
+      "page": 2,
+      "topic": "線對稱",
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 2,
+      "page": 2,
+      "topic": "分數減法",
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 3,
+      "page": 2,
+      "topic": "一次函數",
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 4,
+      "page": 2,
+      "topic": "因數與整數倍",
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 5,
+      "page": 3,
+      "topic": "聯立方程式",
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 6,
+      "page": 3,
+      "topic": "機率",
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 7,
+      "page": 3,
+      "topic": "根式運算",
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 8,
+      "page": 3,
+      "topic": "二次方程式",
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 9,
+      "page": 4,
+      "topic": "扇形面積",
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 10,
+      "page": 4,
+      "topic": "分段計價",
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 11,
+      "page": 4,
+      "topic": "三角形全等",
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 12,
+      "page": 5,
+      "topic": "數線與相反數",
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 13,
+      "page": 5,
+      "topic": "不等式與利潤",
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 14,
+      "page": 5,
+      "topic": "內心角平分線",
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 15,
+      "page": 6,
+      "topic": "三角柱展開圖",
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 16,
+      "page": 6,
+      "topic": "等差數列",
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 17,
+      "page": 6,
+      "topic": "科學記號",
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 18,
+      "page": 7,
+      "topic": "圓內接四邊形",
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 19,
+      "page": 7,
+      "topic": "盒狀圖",
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 20,
+      "page": 7,
+      "topic": "摺紙與特殊直角三角形",
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 21,
+      "page": 8,
+      "topic": "二次函數對稱",
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 22,
+      "page": 8,
+      "topic": "切線弦角與邊角關係",
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 23,
+      "page": 8,
+      "topic": "比例基準",
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 24,
+      "page": 9,
+      "topic": "相似三角形面積比",
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 25,
+      "page": 9,
+      "topic": "聯立與差額",
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 26,
+      "page": 9,
+      "topic": "中垂線與距離",
+      "review": "verified",
+      "checkedAnswer": "A"
+    }
+  ]
+}

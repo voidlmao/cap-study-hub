@@ -401,6 +401,7 @@ const BankStudy = (() => {
    }).join('')+
    '<section class="card block"><h2>作文</h2><p>五個歷屆寫作題本，按課堂單元選題，可先做審題、列綱或段落練習；不必當天寫五篇全文。作文不以選擇題自動判分。</p>'+
    '<ol>'+writingBooklets.map(o=>'<li>'+sourceLink(o.year+' 年官方寫作題本',o.url)+'</li>').join('')+'</ol>'+
+   '<p>'+sourceLink('官方寫作測驗評分規準（零至六級分）','https://cap.rcpet.edu.tw/exam3-1.html')+'</p>'+
    btn('寫作策略與單元','study/writing-guide')+'</section></div>';
   $$('[data-daily-subject]',main).forEach(section=>{
    const subject = section.dataset.dailySubject;

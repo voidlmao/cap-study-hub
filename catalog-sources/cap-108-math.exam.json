@@ -1,0 +1,231 @@
+{
+  "id": "cap-108-math",
+  "title": "108 年國中教育會考數學科",
+  "subject": "數學",
+  "examType": "official",
+  "capSession": "regular",
+  "year": 108,
+  "source": "https://drive.google.com/file/d/1ouI9tIEJETAGqzh4V1OwB1t83ouA-CaH/view",
+  "pdf": "https://drive.google.com/file/d/1ouI9tIEJETAGqzh4V1OwB1t83ouA-CaH/view",
+  "answerSource": "https://drive.google.com/file/d/1M5ObFB8NhhzocLtxc11O2VREq_h1-YBb/view",
+  "rights": "reference",
+  "rightsEvidence": "Public official exam and answer URLs; page references and scoring facts. Original copies retained by the official publisher.",
+  "paperSha256": "bafb9ef90b409ec5fba98d0142b5560344f144d187ad14a14c59fff232661c07",
+  "answerSha256": "0d4ea5177107174e83ee9f867f8378d216dac6946f54452b386873edd9c321f1",
+  "paperPages": 13,
+  "answerKey": {
+    "sha256": "0d4ea5177107174e83ee9f867f8378d216dac6946f54452b386873edd9c321f1",
+    "numbers": {
+      "1": "A",
+      "2": "A",
+      "3": "D",
+      "4": "C",
+      "5": "B",
+      "6": "C",
+      "7": "D",
+      "8": "A",
+      "9": "A",
+      "10": "D",
+      "11": "C",
+      "12": "D",
+      "13": "D",
+      "14": "D",
+      "15": "C",
+      "16": "B",
+      "17": "D",
+      "18": "B",
+      "19": "D",
+      "20": "A",
+      "21": "A",
+      "22": "C",
+      "23": "C",
+      "24": "B",
+      "25": "A",
+      "26": "B"
+    }
+  },
+  "questions": [
+    {
+      "number": 1,
+      "page": 2,
+      "topic": "正負分數",
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 2,
+      "page": 2,
+      "topic": "長條圖總量",
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 3,
+      "page": 2,
+      "topic": "多項式乘法",
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 4,
+      "page": 3,
+      "topic": "三角柱表面積",
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 5,
+      "page": 3,
+      "topic": "根式化簡",
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 6,
+      "page": 3,
+      "topic": "科學記號及單位",
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 7,
+      "page": 3,
+      "topic": "坐標與直線",
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 8,
+      "page": 4,
+      "topic": "因式分解",
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 9,
+      "page": 4,
+      "topic": "圖形規律",
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 10,
+      "page": 4,
+      "topic": "絕對值與中點",
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 11,
+      "page": 5,
+      "topic": "全等梯形與45度",
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 12,
+      "page": 5,
+      "topic": "整數不等式",
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 13,
+      "page": 5,
+      "topic": "線對稱與角度",
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 14,
+      "page": 6,
+      "topic": "放回抽樣機率",
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 15,
+      "page": 6,
+      "topic": "等腰三角形外角",
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 16,
+      "page": 6,
+      "topic": "正比關係",
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 17,
+      "page": 7,
+      "topic": "相似與面積",
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 18,
+      "page": 7,
+      "topic": "圓周等速運動",
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 19,
+      "page": 8,
+      "topic": "內切圓切線與畢氏",
+      "review": "verified",
+      "checkedAnswer": "D"
+    },
+    {
+      "number": 20,
+      "page": 8,
+      "topic": "集合重疊與費用",
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 21,
+      "page": 8,
+      "topic": "代數與分類",
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 22,
+      "page": 9,
+      "topic": "最大公因數",
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 23,
+      "page": 9,
+      "topic": "內心與旋轉",
+      "review": "verified",
+      "checkedAnswer": "C"
+    },
+    {
+      "number": 24,
+      "page": 9,
+      "topic": "圓周角及弧長",
+      "review": "verified",
+      "checkedAnswer": "B"
+    },
+    {
+      "number": 25,
+      "page": 10,
+      "topic": "中垂線、平行四邊形與全等",
+      "review": "verified",
+      "checkedAnswer": "A"
+    },
+    {
+      "number": 26,
+      "page": 10,
+      "topic": "二次函數與正三角形",
+      "review": "verified",
+      "checkedAnswer": "B"
+    }
+  ]
+}
