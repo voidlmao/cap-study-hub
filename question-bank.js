@@ -323,6 +323,11 @@ const BankStudy = (() => {
   ].filter(Boolean).map(escape).join(' · ');
  }
 
+ function sourceMatches(row,type) {
+  const selected=Object.hasOwn(examLabels,type)?type:'official';
+  return row.examType===selected || selected==='school' && ['midterm','final'].includes(row.examType);
+ }
+
  function loading(label) {
   main.innerHTML = header(label,'') + '<p class="bank-loading" role="status">載入中…</p>';
  }
@@ -428,7 +433,7 @@ const BankStudy = (() => {
   if (location.hash !== route) return;
   const focusWasOnLoading = main.contains(document.activeElement);
   const current = draft();
-  main.innerHTML = backLink('返回練習','practice')+header('題庫','共 '+rows.length+' 題')+
+  main.innerHTML = backLink('返回練習','practice')+header('題庫','預設只顯示歷屆會考原題；校內題與補充題分開選看。')+
    (incomplete?'<div class="row bank-notice" role="status">部分題庫載入失敗。<button class="btn" id="bank-retry-list">重試</button></div>':'')+
    (current && !current.done ? '<p class="bank-resume">'+btn('繼續練習','bank/run')+'</p>' : '')+
    '<form class="bank-filter" id="bank-filter" aria-label="題庫篩選"><div class="bank-simple">'+
@@ -436,7 +441,7 @@ const BankStudy = (() => {
    '<label class="select bank-search">搜尋題目或主題<input id="bank-search" name="query" type="search" placeholder="例如：圓周角、115 年"></label></div>'+
    '<details class="bank-advanced"><summary>更多篩選</summary><div class="bank-filter-grid">'+
    '<label class="select">冊別<select name="volume">'+optionList([['1-4','第一至第四冊'],...Array.from({length:6},(_,i)=>[i+1,'第 '+(i+1)+' 冊'])],'全部冊別')+'</select></label>'+
-   '<label class="select">題目來源<select name="examType">'+optionList(Object.entries(examLabels),'全部來源')+'</select></label>'+
+   '<label class="select">題目來源<select name="examType">'+Object.entries(examLabels).map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label>'+
    '<label class="select">年級<select name="grade">'+optionList([7,8,9].map(n=>[n,n+' 年級']),'全部年級')+'</select></label>'+
    '<label class="select">學期<select name="semester">'+optionList([['1','上學期'],['2','下學期']],'全部學期')+'</select></label>'+
    '<label class="select">年度<select name="year">'+optionList(uniqueOptions(rows,'year'),'全部年度')+'</select></label>'+
@@ -459,10 +464,12 @@ const BankStudy = (() => {
   const form = $('#bank-filter'), controls = form.elements, search = $('#bank-search');
   const filterKey = 'question-bank-filters'+(topic?':'+topic+(detail?':'+detail:''):'');
   const preference = readSession(filterKey, {});
+  controls.examType.value = 'official';
   Object.entries(preference).forEach(([name,value]) => {
    if (name === 'bookmarked') controls.bookmarked.checked = Boolean(value);
    else if (controls[name]) controls[name].value = value;
   });
+  if (!Object.hasOwn(examLabels,controls.examType.value)) controls.examType.value='official';
   if (topic === 'subject' && !Object.hasOwn(preference,'subject')) {
    try { controls.subject.value = decodeURIComponent(detail || ''); } catch {}
   }
@@ -472,10 +479,10 @@ const BankStudy = (() => {
   }
 
   function related(preferred = {}) {
-   const scoped = rows.filter(row => (!controls.subject.value || row.subject === controls.subject.value) && volumeMatches(row,controls.volume.value));
+   const scoped = rows.filter(row => (!controls.subject.value || row.subject === controls.subject.value) && volumeMatches(row,controls.volume.value) && sourceMatches(row,controls.examType.value));
    for (const field of ['chapter','topic']) {
     const selected = preferred[field] ?? controls[field].value;
-    controls[field].innerHTML = optionList(uniqueOptions(scoped,field),'全部'+(field === 'chapter' ? '章節' : '主題'));
+    controls[field].innerHTML = optionList(uniqueOptions(field==='topic'?scoped.map(row=>({...row,topic:dailyUnit(row)})):scoped,field),'全部'+(field === 'chapter' ? '章節' : '主題'));
     if ([...controls[field].options].some(option=>option.value===selected)) controls[field].value = selected;
    }
   }
@@ -491,12 +498,13 @@ const BankStudy = (() => {
    matches = rows.filter(row => {
     if (settings.bookmarked && !bookmarks.has(row.id)) return false;
     if (!volumeMatches(row,settings.volume)) return false;
-    if (['subject','topic','chapter','grade','semester','year','school'].some(field=>settings[field] && String(row[field] ?? '') !== settings[field])) return false;
-    if (settings.examType && row.examType !== settings.examType && !(settings.examType==='school' && ['midterm','final'].includes(row.examType))) return false;
+    if (['subject','topic','chapter','grade','semester','year','school'].some(field=>settings[field] && String(field==='topic'?dailyUnit(row):row[field]??'') !== settings[field])) return false;
+    if (!sourceMatches(row,settings.examType)) return false;
     if (!terms.length) return true;
     const haystack = [metadata(row),row.title,row.preview,row.topic,row.chapter,...row.search ?? []].join(' ').normalize('NFKC').toLocaleLowerCase('zh-TW');
     return terms.every(term => haystack.includes(term));
    });
+   if(settings.examType==='official'&&settings.topic) matches.sort((a,b)=>(officialPassRate(b)??-1)-(officialPassRate(a)??-1)||Number(a.year||0)-Number(b.year||0)||Number(a.number||0)-Number(b.number||0));
    offset = 0;
    display();
   }
@@ -553,7 +561,7 @@ const BankStudy = (() => {
   form.onsubmit = event => {event.preventDefault();clearTimeout(searchTimer);apply();};
   form.onchange = event => {
    if (event.target === search) return;
-   if ([controls.subject,controls.volume].includes(event.target)) related();
+   if ([controls.subject,controls.volume,controls.examType].includes(event.target)) related();
    apply();
   };
   form.onreset = event => {
@@ -561,6 +569,7 @@ const BankStudy = (() => {
    search.value = '';
    for (const control of form.querySelectorAll('select')) control.value = '';
    controls.bookmarked.checked = false;
+   controls.examType.value='official';
    related();
    apply();
    search.focus();
@@ -568,7 +577,7 @@ const BankStudy = (() => {
   search.oninput = () => {clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if(form.isConnected)apply();},160);};
   related(preference);
   apply();
-  if (['volume','examType','year','grade','semester','chapter','topic','school'].some(name=>controls[name].value)) $('details',form).open=true;
+  if (controls.examType.value!=='official' || ['volume','year','grade','semester','chapter','topic','school'].some(name=>controls[name].value)) $('details',form).open=true;
   restoreListScroll();
  }
 
@@ -958,7 +967,7 @@ const BankStudy = (() => {
   main.innerHTML = backLink('返回練習','practice')+header('其他試卷與模考','')+
    '<div class="bank-exam-grid"><section class="card"><h2>歷屆會考整卷</h2><p class="muted">依正式題本的題序及考試時間作答。</p><div class="row block">'+btn('選擇會考題本','papers','primary')+'</div></section>'+
    '<section class="card"><h2>學校考古題</h2><p class="muted">依學校原始題本逐題作答或查看公開來源。</p><div class="row block">'+btn('選擇學校試卷','school-exams')+btn('查看題本來源','tcool')+'</div></section>'+
-   '<section class="card"><h2>題庫計時模擬</h2><p class="muted">選擇範圍後隨機組卷。時間到自動交卷。</p>'+
+   '<section class="card"><h2>題庫計時模擬</h2><p class="muted">只用歷屆會考原題依指定範圍組卷。時間到自動交卷。</p>'+
    '<form id="bank-exam-form" class="bank-filter-grid block"><label class="select">科目<select name="subject">'+optionList(subjectNames.map(name=>[name,name]),'混合五科')+'</select></label>'+
    '<label class="select">冊別<select name="volume">'+optionList([['1-4','第一至第四冊'],...Array.from({length:6},(_,i)=>[i+1,'第 '+(i+1)+' 冊'])],'全部冊別')+'</select></label>'+
    '<label class="select">題數<select name="count"><option>10</option><option>20</option><option>30</option></select></label>'+
@@ -978,7 +987,7 @@ const BankStudy = (() => {
    const {rows} = await catalog();
    if (!form.isConnected) return;
    const subject = settings.get('subject'), volume = settings.get('volume'), count = Number(settings.get('count'));
-   const eligible = rows.filter(row=>(!subject || row.subject===subject)&&
+   const eligible = rows.filter(row=>sourceMatches(row,'official')&&(!subject || row.subject===subject)&&
     volumeMatches(row,volume));
    if (!eligible.length) {
     status.textContent = '這個範圍目前沒有可以作答的題目。';
@@ -1027,5 +1036,5 @@ const BankStudy = (() => {
    '</section></div><div class="row block">'+btn('錯題筆記','review')+btn('ATLAS 練習歷程','atlas/results')+btn('備份與外觀設定','settings')+'</div>';
  }
 
- return {read,write,validate,escape,officialPassRate,dailyUnit,dailyQuestionOrder,deferPractice,laterRoom,bookmarkButton,bindBookmarks,bankRoom,notebook,examRoom,progressRoom,reviewLinks,dueCount,startDueReview,stopClock,draft,hasDraft,resumeDrafts,quickCount,startQuickPractice,hasAttempts:()=>Boolean(read().attempts.length)};
+ return {read,write,validate,escape,sourceMatches,officialPassRate,dailyUnit,dailyQuestionOrder,deferPractice,laterRoom,bookmarkButton,bindBookmarks,bankRoom,notebook,examRoom,progressRoom,reviewLinks,dueCount,startDueReview,stopClock,draft,hasDraft,resumeDrafts,quickCount,startQuickPractice,hasAttempts:()=>Boolean(read().attempts.length)};
 })();

@@ -219,7 +219,7 @@ function quizRoom(topic){
 function startQuiz(mode,topic,single){
  const route=currentRoute().topic;
  const [,year='all',subject='all',limit=12]=bankRoute.exec(route??'')??[];
- const bank=single?[single]:mode==='official'?officialPool(year,subject):questions.filter(q=>mode==='unit'?q.topic===topic:examSwitch()||topicGroup(q.topic)!=='english');
+ const bank=single?[single]:mode==='official'?officialPool(year,subject):questions.filter(q=>q.official && (mode==='unit'?q.topic===topic:examSwitch()||topicGroup(q.topic)!=='english'));
  if(!bank.length){main.innerHTML=header('智慧測驗','這組條件目前沒有題目。')+btn('返回歷屆真題選單','quiz/official-bank');return;}
  const pool=single?bank:roundPool(bank,mode);
  const level=topic&&stats(q=>q.topic===topic).n&&stats(q=>q.topic===topic).p<55?1:2;
