@@ -74,18 +74,10 @@ function savedPaper() {
 
 function startRoom() {
  const due = dueTasks();
- const poolSize = BankStudy.quickCount();
- const hasHistory = state.attempts.length || Object.keys(state.learned).length || BankStudy.hasAttempts();
- const preferred = hasHistory ? topicGroup(recommended()) : '';
- const subject = BankStudy.quickCount(preferred) ? preferred : 'math';
- const count = subject==='math'?poolSize:BankStudy.quickCount(subject);
  main.innerHTML = '<div class="student-column"><section class="start-sheet" aria-labelledby="start-title">'+
-  '<h1 id="start-title">'+(count?'今天先做 '+count+' 題':'開始練習')+'</h1><p id="start-description">'+
-  (count?displaySubject(groups[subject])+'會考題，做完就能看解析。':'題庫暫時無法開始練習。')+'</p><div id="start-action">'+
-  (count?quickPracticeButton('開始練習'):btn('前往題庫','bank','primary'))+'</div></section>'+
-  '<div class="start-links">'+sectionLinks([['學習計畫','','home/plan'],['找教材','','study']])+'</div></div>';
- const button = $('#quick-practice');
- if (button) button.onclick = ()=>BankStudy.startQuickPractice(subject);
+  '<h1 id="start-title">今天目標 30 題</h1><p id="start-description">六科各 5 題。選擇今天上課的單元，按難度把已收錄的歷屆原題做完。</p><div id="start-action">'+
+  btn('開始今日分單元練習','bank/daily','primary')+'</div></section>'+
+  '<div class="start-links">'+sectionLinks([['今日分單元練習','六科各五題；當日單元不截斷','bank/daily'],['學習計畫','','home/plan'],['找教材','','study']])+'</div></div>';
  const paper = savedPaper();
  if (!BankStudy.hasDraft()) {
   if (paper){showHomeAction({heading:'接著作答',description:paper.title+'，'+paper.position,label:paper.label,route:paper.route});return;}
@@ -116,7 +108,7 @@ function practiceRoom() {
  main.innerHTML = '<div class="student-column">'+header('練習','依科目開始，或直接找一份試卷。')+
   '<section aria-labelledby="practice-subjects"><h2 id="practice-subjects">選科練習</h2><div class="row subject-choices">'+
   studySubjects.map(([label,value])=>btn(label,'bank/subject/'+encodeURIComponent(value))).join('')+'</div></section>'+
-  sectionLinks([['題庫','搜尋題目或選擇練習範圍','bank'],['歷屆試卷','依年度與科目練整份試卷','papers'],
+  sectionLinks([['今日分單元練習','六科各五題；當日單元全部練完','bank/daily'],['題庫','搜尋題目或選擇練習範圍','bank'],['歷屆試卷','依年度與科目練整份試卷','papers'],
    ['單元測驗','','quiz'],['其他試卷與模考','','exam']])+'</div>';
 }
 
@@ -131,7 +123,7 @@ function reviewLanding() {
   '<div class="row">'+(due.total?(due.bank?dueReviewButton():btn('開始複習','quiz/due','primary')):hasMistakes?
    btn('查看錯題',Object.keys(bank.reviews).length?'review/bank':'review/unit','primary'):quickPracticeButton('開始練習'))+'</div>'+
   (due.bank&&due.unit?'<p><a href="#quiz/due">複習單元錯題（'+due.unit+' 題）</a></p>':'')+'</section>'+
-  sectionLinks([['題庫錯題','','review/bank'],['單元錯題','','review/unit'],['收藏題目','','review/saved'],['學習紀錄','','progress']])+'</div>';
+  sectionLinks([['題庫錯題','','review/bank'],['單元錯題','','review/unit'],['收藏題目','','review/saved'],['稍後再做','找回先跳過的難題','review/later'],['學習紀錄','','progress']])+'</div>';
  bindQuickPractice();
  bindDueReview();
 }
@@ -167,5 +159,6 @@ function focusHeading() {
   if (page==='exam') BankStudy.examRoom();
   if (page==='progress') BankStudy.progressRoom();
   if (page==='review' && ['bank','saved'].includes(topic)) BankStudy.notebook(topic);
+  if (page==='review' && topic==='later') BankStudy.laterRoom();
  };
 }
