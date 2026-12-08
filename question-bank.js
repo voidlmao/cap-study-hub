@@ -108,7 +108,7 @@ const BankStudy = (() => {
   return {
    id:q.id, subject:subjectByGroup[q.examSubject] || subjectByGroup[group] || '未分類',
    topic, chapter:chapters.get(q.id) ?? '', year,
-   level:!q.levelUnrated && [1,2,3].includes(q.level) ? q.level : null,
+   officialCap:q.official && q.examYear && q.examSubject ? [String(q.examYear),q.examSubject] : null,
    reviewScope:lessons[q.topic]?.stage,
    examType:q.official ? 'official' : 'practice',
    number:q.paperView?.number ?? (q.official ? q.id.match(/(\d+)$/)?.[1] : null),
@@ -318,7 +318,8 @@ const BankStudy = (() => {
  function metadata(row) {
   return [
    examLabels[row.examType] || row.examType, displaySubject(row.subject), row.year && (row.examType === 'official' ? row.year+' 年' : row.year+' 學年度'),
-   row.grade && row.grade+' 年級', row.volume ? '第 '+row.volume+' 冊' : row.reviewScope==='第 1～4 冊' ? '第 1～4 冊複習' : '', row.school, row.number && '第 '+row.number+' 題'
+   row.grade && row.grade+' 年級', row.volume ? '第 '+row.volume+' 冊' : row.reviewScope==='第 1～4 冊' ? '第 1～4 冊複習' : '', row.school, row.number && '第 '+row.number+' 題',
+   officialPassRate(row)!==null && '官方通過率 '+officialPassRate(row)+'%'
   ].filter(Boolean).map(escape).join(' · ');
  }
 
@@ -337,12 +338,27 @@ const BankStudy = (() => {
  }
 
 
- const dailyUnit = row => String(row.topic || row.chapter || '').trim();
- const difficultyRank = row => [1,2,3].includes(row.level) ? row.level : 4;
+ function officialPassRate(row) {
+  if (row.examType!=='official' || !/^[1-9]\d*$/.test(String(row.number))) return null;
+  const stats=globalThis.CAPOfficialItemRates;
+  const match=/^import:([a-z0-9-]+):([1-9]\d*)$/.exec(row.id || '');
+  const identity=row.officialCap || (match && String(row.number)===match[2] && Object.hasOwn(stats?.regularPackages||{},match[1]) ? stats.regularPackages[match[1]] : null);
+  if (!Array.isArray(identity) || identity.length!==2) return null;
+  const [year,subject]=identity;
+  const v=stats?.years?.[year]?.rates?.[subject]?.[String(row.number)];
+  return Number.isFinite(v) && v>=0 && v<=100 ? v : null;
+ }
+ function dailyUnit(row) {
+  const extra=globalThis.CAPOfficialItemRates?.units;
+  const known=extra && Object.hasOwn(extra,row.id) ? extra[row.id] : '';
+  const label=String(known || row.topic || row.chapter || '').normalize('NFKC').trim().replace(/\s+/g,' ');
+  if (/整卷題$/.test(label)) return '';
+  return label;
+ }
  function dailyQuestionOrder(rows, subject, unit = '', answered = new Set(), deferred = new Set()) {
   const pool = [...new Map(rows.filter(row => row.subject===subject && row.examType==='official' && (!unit || dailyUnit(row)===unit))
     .map(row=>[row.id,row])).values()];
-  const compare = (a,b)=>difficultyRank(a)-difficultyRank(b) ||
+  const compare = (a,b)=>(officialPassRate(b)??-1)-(officialPassRate(a)??-1) ||
    Number(a.year||0)-Number(b.year||0) || Number(a.number||0)-Number(b.number||0) ||
    a.id.localeCompare(b.id);
   const touched = pool.filter(row=>answered.has(row.id)).length;
@@ -361,13 +377,15 @@ const BankStudy = (() => {
   const planKey = 'cap-daily-units:'+day();
   const units = readSession(planKey,{}) || {};
   const escapeData = value=>escape(String(value));
+  const dataSources=Object.entries(globalThis.CAPOfficialItemRates?.years||{});
   const writingBooklets = Object.keys(officialMaterials).sort((a,b)=>Number(b)-Number(a)).flatMap(year=>{
    const row=officialMaterials[year].writing?.find(([name])=>name==='寫作題本');
    return row ? [{year, url:row[1]}] : [];
   }).slice(0,5);
   main.innerHTML = '<div class="student-column">'+backLink('返回練習','practice')+
    header('今日分單元練習','每天目標 30 題，六科各 5 題。選了今天上課的單元，就做完題庫中已歸類的該單元歷屆原題，不限 5 題。')+
-   sourceNotice(incomplete)+btn('稍後再做（'+deferred.size+' 題）','review/later')+'<p class="muted">順序：基礎 → 應用 → 進階 → 難度未標示；未分類的題不會默認歸入任何單元。</p>'+
+   sourceNotice(incomplete)+btn('稍後再做（'+deferred.size+' 題）','review/later')+'<p class="muted">同單元跨年度合併，依會考官方通過率由高到低（簡單到困難）。沒接到通過率的題排最後；未分類題不會默認歸入任何單元。</p>'+
+   (dataSources.length?'<details><summary>官方通過率資料來源（'+dataSources[0][0]+'～'+dataSources.at(-1)[0]+' 年正式場）</summary><ul>'+dataSources.map(([year,entry])=>'<li>'+sourceLink(year+' 年各題通過率',entry.source)+'</li>').join('')+'</ul></details>':'')+
    subjectNames.map(subject=>{
     const unique = [...new Set(rows.filter(row=>row.subject===subject&&row.examType==='official').map(dailyUnit).filter(Boolean))]
      .sort((a,b)=>a.localeCompare(b,'zh-TW'));
@@ -386,11 +404,11 @@ const BankStudy = (() => {
    const action = $('[data-daily-start]',section);
    function update() {
     const {pool,questions,touched,postponed}=dailyQuestionOrder(rows,subject,control.value,covered,deferred);
-    const unknown = questions.filter(row=>difficultyRank(row)===4).length;
+    const unknown = questions.filter(row=>officialPassRate(row)===null).length;
     status.textContent = control.value ? '本單元 '+pool.length+' 題，今天已做 '+touched+' 題，還有 '+questions.length+' 題。'
      : '今日已做 '+touched+' 題，目標 5 題，這次安排 '+questions.length+' 題。';
     if (postponed) status.textContent+=' 有 '+postponed+' 題保留在「稍後再做」，未計入完成。';
-    if (unknown) status.textContent+=' 本次 '+unknown+' 題未標示難度，排在最後。';
+    if (unknown) status.textContent+=' 本次 '+unknown+' 題未接到官方通過率，排在最後。';
     action.disabled = !questions.length;
     action.textContent=control.value?'做完本單元（'+questions.length+' 題）':'開始每日練習（'+questions.length+' 題）';
     action.onclick=()=>startRound(questions.map(row=>row.id),'practice',{origin:'daily'});
@@ -1009,5 +1027,5 @@ const BankStudy = (() => {
    '</section></div><div class="row block">'+btn('錯題筆記','review')+btn('ATLAS 練習歷程','atlas/results')+btn('備份與外觀設定','settings')+'</div>';
  }
 
- return {read,write,validate,escape,dailyQuestionOrder,deferPractice,laterRoom,bookmarkButton,bindBookmarks,bankRoom,notebook,examRoom,progressRoom,reviewLinks,dueCount,startDueReview,stopClock,draft,hasDraft,resumeDrafts,quickCount,startQuickPractice,hasAttempts:()=>Boolean(read().attempts.length)};
+ return {read,write,validate,escape,officialPassRate,dailyUnit,dailyQuestionOrder,deferPractice,laterRoom,bookmarkButton,bindBookmarks,bankRoom,notebook,examRoom,progressRoom,reviewLinks,dueCount,startDueReview,stopClock,draft,hasDraft,resumeDrafts,quickCount,startQuickPractice,hasAttempts:()=>Boolean(read().attempts.length)};
 })();
