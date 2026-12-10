@@ -117,7 +117,7 @@ function writingPracticeRoom(year){
  main.innerHTML='<div class="student-column">'+backLink('返回練習','practice')+
   header('歷屆作文原題','一次一題，先獨立寫作。這是原題練習入口，非正式計時考試。')+
   '<label class="select compact-select">年度<select id="writing-year"></select></label>'+
-  '<section class="card block"><h2 id="writing-title"></h2><p>請閱讀完整原題與作答注意事項。建議自行計時50分鐘。</p><p><a id="writing-original" class="btn primary" target="_blank" rel="noopener">開啟原題題本（另開分頁）</a></p><label><input type="checkbox" id="writing-finished"> 我已獨立完成作答</label><div id="writing-review" class="row block" hidden></div><p class="muted micro">此入口不自動評分、不寫入學習紀錄。逐題私人講義不在本站公開載入。</p></section></div>';
+  '<section class="card block"><h2 id="writing-title"></h2><p>請閱讀完整原題與作答注意事項。建議自行計時50分鐘。</p><p><a id="writing-original" class="btn primary" target="_blank" rel="noopener">開啟原題題本（另開分頁）</a></p><label><input type="checkbox" id="writing-finished"> 我已獨立完成作答</label><div id="writing-review" class="block" hidden></div><p class="muted micro">此入口不自動評分、不寫入學習紀錄。逐題私人講義不在本站公開載入。</p></section></div>';
  const select=$('#writing-year');
  years.forEach(y=>select.add(new Option(y+' 年'+(y==='102'?'（試辦）':'正式考'),y)));
  select.value=current;
@@ -126,8 +126,12 @@ function writingPracticeRoom(year){
  const paper=officialMaterials[current].writing.find(([label])=>label==='寫作題本')[1];
  $('#writing-original').href=paper;
  const review=$('#writing-review'), finished=$('#writing-finished');
- review.innerHTML=btn('官方樣卷與題本','study/materials/'+current+'/writing')+btn('既有作文策略','study/writing-guide');
- finished.onchange=()=>{review.hidden=!finished.checked;};
+ function syncReview(){
+  review.hidden=!finished.checked;
+  review.innerHTML=finished.checked?'<div class="row">'+btn('官方樣卷與題本','study/materials/'+current+'/writing')+btn('既有作文策略','study/writing-guide')+'</div>':'';
+ }
+ finished.onchange=syncReview;
+ syncReview();
 }
 
 function writingGuideRoom(){
