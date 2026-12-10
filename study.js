@@ -12,6 +12,7 @@ function studyRoom(id,detail,section){
  if(id==='materials'){materialsRoom(detail,section);return;}
  if(id==='review-topics'){reviewTopicsRoom(detail);return;}
  if(id==='writing-guide'){writingGuideRoom();return;}
+ if(id==='writing-practice'){writingPracticeRoom(detail);return;}
  if(!id){materialsLanding();return;}
  if(id==='classrooms'){
   main.innerHTML='<div class="student-column">'+backLink('返回教材','study')+header('互動教室','')+
@@ -46,6 +47,7 @@ function studyRoom(id,detail,section){
 function materialsLanding(){
  main.innerHTML='<div class="student-column">'+header('教材','找複習重點、講義和官方範例。')+
   sectionLinks([['分科複習綱要','依科目找觀念與複習重點','study/review-topics'],
+   ['歷屆作文原題','選年度，先獨立寫作','study/writing-practice'],
    ['會考作文策略','看題目怎麼拆解，選一種寫作架構','study/writing-guide'],
    ['官方會考教材','找歷屆寫作題本、英聽、數學樣卷與試題說明','study/materials']])+
   '<details class="resource-disclosure block"><summary>單元講義與互動教室</summary>'+
@@ -107,6 +109,25 @@ function reviewTopicsRoom(subject){
   }
   details.append(summary,notes);list.append(details);
  }
+}
+
+function writingPracticeRoom(year){
+ const years=Object.keys(officialMaterials).filter(y=>/^10[2-9]$|^11[0-5]$/.test(y)&&officialMaterials[y].writing?.some(([label])=>label==='寫作題本')).sort((a,b)=>Number(b)-Number(a));
+ const current=years.includes(year)?year:years[0];
+ main.innerHTML='<div class="student-column">'+backLink('返回練習','practice')+
+  header('歷屆作文原題','一次一題，先獨立寫作。這是原題練習入口，非正式計時考試。')+
+  '<label class="select compact-select">年度<select id="writing-year"></select></label>'+
+  '<section class="card block"><h2 id="writing-title"></h2><p>請閱讀完整原題與作答注意事項。建議自行計時50分鐘。</p><p><a id="writing-original" class="btn primary" target="_blank" rel="noopener">開啟原題題本（另開分頁）</a></p><label><input type="checkbox" id="writing-finished"> 我已獨立完成作答</label><div id="writing-review" class="row block" hidden></div><p class="muted micro">此入口不自動評分、不寫入學習紀錄。逐題私人講義不在本站公開載入。</p></section></div>';
+ const select=$('#writing-year');
+ years.forEach(y=>select.add(new Option(y+' 年'+(y==='102'?'（試辦）':'正式考'),y)));
+ select.value=current;
+ select.onchange=()=>{location.hash='study/writing-practice/'+select.value;};
+ $('#writing-title').textContent=current+' 年寫作測驗｜CAP/'+current+'/P/Writing/W1/0';
+ const paper=officialMaterials[current].writing.find(([label])=>label==='寫作題本')[1];
+ $('#writing-original').href=paper;
+ const review=$('#writing-review'), finished=$('#writing-finished');
+ review.innerHTML=btn('官方樣卷與題本','study/materials/'+current+'/writing')+btn('既有作文策略','study/writing-guide');
+ finished.onchange=()=>{review.hidden=!finished.checked;};
 }
 
 function writingGuideRoom(){

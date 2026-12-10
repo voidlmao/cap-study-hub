@@ -108,7 +108,7 @@ function practiceRoom() {
  main.innerHTML = '<div class="student-column">'+header('練習','依科目開始，或直接找一份試卷。')+
   '<section aria-labelledby="practice-subjects"><h2 id="practice-subjects">選科練習</h2><div class="row subject-choices">'+
   studySubjects.map(([label,value])=>btn(label,'bank/subject/'+encodeURIComponent(value))).join('')+'</div></section>'+
-  sectionLinks([['今日分單元練習','六科各五題；當日單元全部練完','bank/daily'],['題庫','搜尋題目或選擇練習範圍','bank'],['歷屆試卷','依年度與科目練整份試卷','papers'],
+  sectionLinks([['今日分單元練習','六科各五題；當日單元全部練完','bank/daily'],['題庫','搜尋題目或選擇練習範圍','bank'],['歷屆試卷','依年度與科目練整份試卷','papers'],['歷屆作文原題','選年度，先獨立寫作','study/writing-practice'],
    ['單元測驗','','quiz'],['其他試卷與模考','','exam']])+'</div>';
 }
 
