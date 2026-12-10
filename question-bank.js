@@ -661,7 +661,7 @@ const BankStudy = (() => {
   return '<section id="bank-feedback" tabindex="-1" class="feedback bank-feedback"><h3 class="'+(correct?'success':'incorrect')+'">'+
    (correct?'答對了':selected===undefined?'未作答':'這題答錯了')+'</h3><p>正確答案 '+letter(question.answer)+
    (question.originalOptions?'':' · '+richText(question.choices[question.answer]))+'</p>'+
-   (question.explanation?'<p>'+richText(question.explanation)+'</p>':'')+sourceLink('原始答案',row.answerSource,'bank-source')+'</section>';
+   (question.explanation?'<p>'+richText(question.explanation)+'</p>':'')+sourceLink('原始答案',row.answerSource,'bank-source')+PrivateHandbook.link(PrivateHandbook.key(row))+'</section>';
  }
 
  function examNavigator(round) {

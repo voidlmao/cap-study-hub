@@ -77,7 +77,7 @@ function startRoom() {
  main.innerHTML = '<div class="student-column"><section class="start-sheet" aria-labelledby="start-title">'+
   '<h1 id="start-title">今天目標 30 題</h1><p id="start-description">六科各 5 題。選擇今天上課的單元，同單元的歷屆原題依官方通過率，從易到難。</p><div id="start-action">'+
   btn('開始今日分單元練習','bank/daily','primary')+'</div></section>'+
-  '<div class="start-links">'+sectionLinks([['今日分單元練習','六科各五題；當日單元不截斷','bank/daily'],['學習計畫','','home/plan'],['找教材','','study']])+'</div></div>';
+  '<div class="start-links">'+sectionLinks([['今日分單元練習','六科各五題；當日單元不截斷','bank/daily'],['學習計畫','','home/plan'],['找教材','','study']])+PrivateHandbook.entry+'</div></div>';
  const paper = savedPaper();
  if (!BankStudy.hasDraft()) {
   if (paper){showHomeAction({heading:'接著作答',description:paper.title+'，'+paper.position,label:paper.label,route:paper.route});return;}

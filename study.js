@@ -128,7 +128,7 @@ function writingPracticeRoom(year){
  const review=$('#writing-review'), finished=$('#writing-finished');
  function syncReview(){
   review.hidden=!finished.checked;
-  review.innerHTML=finished.checked?'<div class="row">'+btn('官方樣卷與題本','study/materials/'+current+'/writing')+btn('既有作文策略','study/writing-guide')+'</div>':'';
+  review.innerHTML=finished.checked?'<div class="row">'+btn('官方樣卷與題本','study/materials/'+current+'/writing')+btn('既有作文策略','study/writing-guide')+PrivateHandbook.writing(current)+'</div>':'';
  }
  finished.onchange=syncReview;
  syncReview();
